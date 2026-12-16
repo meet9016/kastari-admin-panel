@@ -1,11 +1,9 @@
 import React, { useContext, useState, useRef, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { LogOut, Sparkles, KeyRound, ChevronDown, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2, Menu } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { LogOut, Sparkles, KeyRound, ChevronDown, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2, Menu, ExternalLink } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
-import GlobalSearch from './GlobalSearch'
 import { getUserRoleLabel } from '../lib/roles'
 import ThemePicker from './ThemePicker'
-import NotificationDropdown from './NotificationDropdown'
 import { confirm } from '../lib/confirm'
 import api from '../lib/api'
 import { toast } from '../lib/toast'
@@ -16,8 +14,7 @@ export default function Header({ onToggleSidebar }) {
   const roleLabel = user ? getUserRoleLabel(user) : ''
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
-  
-  // Password Form State
+
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNewPass, setShowNewPass] = useState(false)
@@ -26,7 +23,6 @@ export default function Header({ onToggleSidebar }) {
   const [passError, setPassError] = useState('')
   const dropdownRef = useRef(null)
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -43,7 +39,7 @@ export default function Header({ onToggleSidebar }) {
       confirmText: 'Yes',
       cancelText: 'Cancel'
     })
-    
+
     if (isConfirmed) {
       logout()
       navigate('/login')
@@ -58,12 +54,10 @@ export default function Header({ onToggleSidebar }) {
       setPassError('Please enter a new password.')
       return
     }
-
     if (newPassword.length < 5) {
       setPassError('Password must be at least 5 characters long.')
       return
     }
-
     if (newPassword !== confirmPassword) {
       setPassError('Passwords do not match! Please check.')
       return
@@ -93,9 +87,8 @@ export default function Header({ onToggleSidebar }) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex items-center justify-between px-3 sm:px-6 lg:px-8 h-[70px] sm:h-[85px] bg-surface border-b border-border shadow-glass-md backdrop-blur-xl transition-all">
-        {/* Title / Left block with Mobile Drawer Toggle */}
-        <div className="flex items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-40 flex items-center justify-between px-3 sm:px-6 lg:px-8 h-[70px] sm:h-[80px] bg-surface border-b border-border shadow-glass-md backdrop-blur-xl transition-all">
+        <div className="flex items-center gap-3">
           {onToggleSidebar && (
             <button
               type="button"
@@ -106,18 +99,22 @@ export default function Header({ onToggleSidebar }) {
               <Menu className="w-5 h-5 text-primary" />
             </button>
           )}
-          <GlobalSearch />
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-border bg-surface-secondary/50 hover:bg-surface-secondary text-text hover:text-primary transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-primary" />
+            <span>View Website</span>
+          </a>
         </div>
 
-        {/* Control bar */}
         <div className="flex items-center gap-2 sm:gap-4">
           <ThemePicker />
-          <NotificationDropdown variant="dark" />
 
-          {/* Vertical divider */}
           <span className="w-px h-6 bg-border"></span>
 
-          {/* Profile Card with Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
@@ -140,16 +137,13 @@ export default function Header({ onToggleSidebar }) {
               </div>
             </button>
 
-            {/* Dropdown Menu */}
             {isDropdownOpen && (
               <div className="absolute right-0 mt-2 w-56 bg-surface border border-border rounded-2xl shadow-xl p-1.5 z-50 animate-slide-up space-y-1">
-                {/* User details header on mobile */}
                 <div className="px-3 py-2 border-b border-border sm:hidden">
                   <p className="text-xs font-bold text-text truncate">{user?.name || 'Administrator'}</p>
                   <p className="text-[11px] text-text-secondary truncate">{user?.email}</p>
                 </div>
 
-                {/* Change Password Button */}
                 <button
                   type="button"
                   onClick={() => {
@@ -167,7 +161,6 @@ export default function Header({ onToggleSidebar }) {
 
                 <div className="h-px bg-border/60 my-1"></div>
 
-                {/* Sign out */}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -182,12 +175,9 @@ export default function Header({ onToggleSidebar }) {
         </div>
       </header>
 
-      {/* Change Password Modal */}
       {isPasswordModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-surface border border-border rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-scale-up relative">
-            
-            {/* Header */}
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
@@ -207,9 +197,7 @@ export default function Header({ onToggleSidebar }) {
               </button>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleChangePassword} className="space-y-4">
-              {/* New Password */}
               <div>
                 <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
                   New Password
@@ -233,7 +221,6 @@ export default function Header({ onToggleSidebar }) {
                 </div>
               </div>
 
-              {/* Confirm Password */}
               <div>
                 <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
                   Confirm Password
@@ -271,7 +258,6 @@ export default function Header({ onToggleSidebar }) {
                 )}
               </div>
 
-              {/* Error Banner */}
               {passError && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -279,7 +265,6 @@ export default function Header({ onToggleSidebar }) {
                 </div>
               )}
 
-              {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-border">
                 <button
                   type="button"
@@ -298,7 +283,6 @@ export default function Header({ onToggleSidebar }) {
                 </button>
               </div>
             </form>
-
           </div>
         </div>
       )}

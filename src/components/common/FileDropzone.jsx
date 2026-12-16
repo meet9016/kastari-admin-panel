@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { UploadCloud, X, FileText, Image as ImageIcon} from 'lucide-react';

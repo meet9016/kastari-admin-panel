@@ -1,279 +1,847 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  Loader2,
+  Mail,
+  Lock,
+  User,
+  Phone,
+  AlertCircle,
+  ShieldCheck
+} from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { toast } from '../lib/toast'
-import { getDomainCommunityName, getSubdomainTenant, getActualSubdomain, assetUrl } from '../lib/api'
+import api, { assetUrl } from '../lib/api'
+import { logoImg } from '../assets/kshatriya'
+import { isAdminUser } from '../components/ProtectedRoute'
 
-export default function Login() {
-  const { login, token } = useContext(AuthContext)
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MOBILE_REGEX = /^\+?\d{10,15}$/
+
+function FieldError({ message }) {
+  if (!message) return null
+  return (
+    <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-rose-600 animate-fade-in">
+      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+      <span>{message}</span>
+    </p>
+  )
+}
+
+function InputField({
+  label,
+  name,
+  type = 'text',
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  disabled,
+  autoComplete,
+  icon: Icon,
+  error,
+  inputMode
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={name}
+        className="block text-[13px] font-semibold text-slate-700 mb-1.5"
+      >
+        {label} <span className="text-rose-500">*</span>
+      </label>
+      <div
+        className={`relative flex items-center rounded-xl border transition-all duration-200 ${
+          error
+            ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
+            : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
+        }`}
+      >
+        {Icon && (
+          <Icon
+            className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${
+              error ? 'text-rose-400' : 'text-slate-400'
+            }`}
+          />
+        )}
+        <input
+          id={name}
+          name={name}
+          type={type}
+          inputMode={inputMode}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoComplete={autoComplete}
+          aria-invalid={Boolean(error)}
+          className={`w-full bg-transparent py-2 pr-3 text-sm text-slate-800 placeholder-slate-400 outline-none disabled:opacity-60 ${
+            Icon ? 'pl-9' : 'pl-3'
+          }`}
+        />
+      </div>
+      <FieldError message={error} />
+    </div>
+  )
+}
+
+function PasswordField({
+  label,
+  name,
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  show,
+  onToggleShow,
+  disabled,
+  autoComplete,
+  error
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={name}
+        className="block text-[13px] font-semibold text-slate-700 mb-1.5"
+      >
+        {label} <span className="text-rose-500">*</span>
+      </label>
+      <div
+        className={`relative flex items-center rounded-xl border transition-all duration-200 ${
+          error
+            ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
+            : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
+        }`}
+      >
+        <Lock
+          className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${
+            error ? 'text-rose-400' : 'text-slate-400'
+          }`}
+        />
+        <input
+          id={name}
+          name={name}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoComplete={autoComplete}
+          aria-invalid={Boolean(error)}
+          className="w-full bg-transparent pl-9 pr-9 py-2 text-sm text-slate-800 placeholder-slate-400 outline-none disabled:opacity-60"
+        />
+        <button
+          type="button"
+          onClick={onToggleShow}
+          className="absolute right-2.5 text-slate-400 hover:text-slate-700 transition-colors p-1.5 rounded-lg cursor-pointer"
+          tabIndex={-1}
+          aria-label={show ? 'Hide password' : 'Show password'}
+        >
+          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+      <FieldError message={error} />
+    </div>
+  )
+}
+
+export default function Login({ initialMode = 'login' }) {
+  const { login, register, forgotPassword, token, user } = useContext(AuthContext)
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const location = useLocation()
+
+  const [mode, setMode] = useState(initialMode === 'register' ? 'register' : 'login')
+  const [webTheme, setWebTheme] = useState({
+    webLogo: '',
+    name: 'Shri Surat Kshatriya Samaj Trust'
+  })
+
+  // Login form state
+  const [loginEmail, setLoginEmail] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
+  const [showLoginPassword, setShowLoginPassword] = useState(false)
+
+  // Register form state
+  const [fullName, setFullName] = useState('')
+  const [registerEmail, setRegisterEmail] = useState('')
+  const [mobileNumber, setMobileNumber] = useState('')
+  const [registerPassword, setRegisterPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  // Forgot password form state
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetMobile, setResetMobile] = useState('')
+  const [resetPassword, setResetPassword] = useState('')
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('')
+  const [showResetPassword, setShowResetPassword] = useState(false)
+  const [showResetConfirmPassword, setShowResetConfirmPassword] = useState(false)
+
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [webTheme, setWebTheme] = useState({ webLogo: '', name: '' })
-  const [agree, setAgree] = useState(false)
 
   useEffect(() => {
-    if (token) {
-      navigate('/admin/dashboard', { replace: true })
+    if (location.pathname === '/register') {
+      setMode('register')
+    } else if (location.pathname === '/login' && mode === 'register' && initialMode !== 'register') {
+      setMode('login')
     }
-  }, [token, navigate])
+  }, [location.pathname, initialMode])
 
-  // Auto-fill test credentials for Chovatiya tenant / local testing
   useEffect(() => {
-    const host = window.location.hostname.toLowerCase()
-    const currentSub = (getSubdomainTenant() || getActualSubdomain() || '').toLowerCase()
-
-    if (
-      host.includes('chovatiya') || 
-      currentSub.includes('chovatiya') || 
-      host === 'localhost' || 
-      host === '127.0.0.1'
-    ) {
-      setEmail('bhavik@gmail.com')
-      setPassword('123456')
-      setAgree(true)
+    if (token && user) {
+      const redirectParam = new URLSearchParams(location.search).get('redirect')
+      if (isAdminUser(user)) {
+        navigate('/admin/dashboard', { replace: true })
+      } else {
+        navigate(redirectParam || '/', { replace: true })
+      }
     }
-  }, [])
+  }, [token, user, navigate, location.search])
 
   useEffect(() => {
     const loadWebTheme = async () => {
-      const actualSubdomain = getActualSubdomain()
-      let name = localStorage.getItem('web_name') || ''
-      let cachedLogo =
-        localStorage.getItem('web_logo') ||
-        localStorage.getItem('web_webLogo') ||
-        localStorage.getItem('web_appLogo') ||
-        ''
-      if (actualSubdomain && name && !name.toLowerCase().includes(actualSubdomain.toLowerCase())) {
-        name = `${actualSubdomain.charAt(0).toUpperCase() + actualSubdomain.slice(1)} Parivar`
-        localStorage.setItem('web_name', name)
-      }
+      const cachedLogo = localStorage.getItem('web_webLogo') || localStorage.getItem('web_logo') || ''
+      const cachedName = localStorage.getItem('web_name') || 'Shri Surat Kshatriya Samaj Trust'
+      setWebTheme({ webLogo: cachedLogo, name: cachedName })
 
-      setWebTheme({
-        webLogo: cachedLogo,
-        name: actualSubdomain
-          ? `${actualSubdomain.charAt(0).toUpperCase() + actualSubdomain.slice(1)} Parivar`
-          : (name || getDomainCommunityName() || 'Chaudhary Parivar')
-      })
-
-      // Fetch fresh theme from backend to guarantee logo is always present
       try {
-        const res = await api.get('/get_app_theme')
+        const res = await api.get('/get_app_theme', { silent: true })
         const data = res.data?.data || res.data || {}
-        const serverLogo = data.webLogo || data.appLogo || ''
-        const serverName = data.name || ''
+        const serverLogo = data.webLogo || ''
+        const serverName = data.name || cachedName
 
-        if (serverLogo) {
-          localStorage.setItem('web_webLogo', serverLogo)
-          localStorage.setItem('web_logo', serverLogo)
-        }
-        if (serverName && !actualSubdomain) {
-          localStorage.setItem('web_name', serverName)
-        }
+        if (serverLogo) localStorage.setItem('web_webLogo', serverLogo)
+        if (serverName) localStorage.setItem('web_name', serverName)
 
-        setWebTheme(prev => ({
-          webLogo: serverLogo || prev.webLogo,
-          name: actualSubdomain
-            ? `${actualSubdomain.charAt(0).toUpperCase() + actualSubdomain.slice(1)} Parivar`
-            : (serverName || prev.name)
-        }))
-      } catch (err) {
-        console.warn('Could not fetch app theme on login:', err)
-      }
+        setWebTheme({
+          webLogo: serverLogo || cachedLogo,
+          name: serverName
+        })
+      } catch (_) {}
     }
 
     loadWebTheme()
-    window.addEventListener('storage', loadWebTheme)
-    window.addEventListener('web-theme-updated', loadWebTheme)
-
-    return () => {
-      window.removeEventListener('storage', loadWebTheme)
-      window.removeEventListener('web-theme-updated', loadWebTheme)
-    }
   }, [])
 
-  const handleSubmit = async (e) => {
+  const clearFieldError = (field) => {
+    setServerError('')
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const switchMode = (nextMode) => {
+    setServerError('')
+    setFieldErrors({})
+    setMode(nextMode)
+    if (nextMode === 'login' && location.pathname !== '/login') {
+      navigate('/login', { replace: true })
+    } else if (nextMode === 'register' && location.pathname !== '/register') {
+      navigate('/register', { replace: true })
+    }
+  }
+
+  const handlePostAuthRedirect = (authUser) => {
+    const redirectParam = new URLSearchParams(location.search).get('redirect')
+    if (isAdminUser(authUser)) {
+      navigate('/admin/dashboard', { replace: true })
+    } else {
+      navigate(redirectParam || '/', { replace: true })
+    }
+  }
+
+  const validateLoginField = (field, overrideValues = {}) => {
+    const emailVal = (overrideValues.email ?? loginEmail).trim()
+    const passVal = overrideValues.password ?? loginPassword
+
+    if (field === 'loginEmail') {
+      if (!emailVal) return 'Email address is required.'
+      if (!EMAIL_REGEX.test(emailVal)) return 'Please enter a valid email address.'
+    }
+    if (field === 'loginPassword') {
+      if (!passVal || !passVal.trim()) return 'Password is required.'
+    }
+    return ''
+  }
+
+  const validateRegisterField = (field, overrideValues = {}) => {
+    const nameVal = (overrideValues.fullName ?? fullName).trim()
+    const emailVal = (overrideValues.email ?? registerEmail).trim()
+    const mobileVal = (overrideValues.mobile ?? mobileNumber).replace(/\s+/g, '').trim()
+    const passVal = overrideValues.password ?? registerPassword
+    const confirmVal = overrideValues.confirmPassword ?? confirmPassword
+
+    if (field === 'fullName') {
+      if (!nameVal) return 'Full name is required.'
+      if (nameVal.length < 2) return 'Full name must be at least 2 characters.'
+    }
+    if (field === 'registerEmail') {
+      if (!emailVal) return 'Email address is required.'
+      if (!EMAIL_REGEX.test(emailVal)) return 'Please enter a valid email address.'
+    }
+    if (field === 'mobileNumber') {
+      if (!mobileVal) return 'Mobile number is required.'
+      if (!MOBILE_REGEX.test(mobileVal)) return 'Please enter a valid 10-digit mobile number.'
+    }
+    if (field === 'registerPassword') {
+      if (!passVal) return 'Password is required.'
+      if (passVal.length < 6) return 'Password must be at least 6 characters.'
+    }
+    if (field === 'confirmPassword') {
+      if (!confirmVal) return 'Please confirm your password.'
+      if (confirmVal !== passVal) return 'Passwords do not match.'
+    }
+    return ''
+  }
+
+  const validateForgotField = (field, overrideValues = {}) => {
+    const emailVal = (overrideValues.email ?? resetEmail).trim()
+    const mobileVal = (overrideValues.mobile ?? resetMobile).replace(/\s+/g, '').trim()
+    const passVal = overrideValues.password ?? resetPassword
+    const confirmVal = overrideValues.confirmPassword ?? resetConfirmPassword
+
+    if (field === 'resetEmail') {
+      if (!emailVal) return 'Email address is required.'
+      if (!EMAIL_REGEX.test(emailVal)) return 'Please enter a valid email address.'
+    }
+    if (field === 'resetMobile') {
+      if (!mobileVal) return 'Registered mobile number is required.'
+      if (!MOBILE_REGEX.test(mobileVal)) return 'Please enter a valid 10-digit mobile number.'
+    }
+    if (field === 'resetPassword') {
+      if (!passVal) return 'New password is required.'
+      if (passVal.length < 6) return 'Password must be at least 6 characters.'
+    }
+    if (field === 'resetConfirmPassword') {
+      if (!confirmVal) return 'Please confirm your new password.'
+      if (confirmVal !== passVal) return 'Passwords do not match.'
+    }
+    return ''
+  }
+
+  const setSingleFieldError = (field, message) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev }
+      if (message) next[field] = message
+      else delete next[field]
+      return next
+    })
+  }
+
+  const handleLoginSubmit = async (e) => {
     e.preventDefault()
-    if (!email || !password || !email.trim() || !password.trim()) {
-      const message = 'Please provide both email and password.'
-      setError(message)
-      toast.error(message)
+    const errors = {
+      loginEmail: validateLoginField('loginEmail'),
+      loginPassword: validateLoginField('loginPassword')
+    }
+    const cleanErrors = Object.fromEntries(Object.entries(errors).filter(([, v]) => Boolean(v)))
+
+    if (Object.keys(cleanErrors).length > 0) {
+      setFieldErrors(cleanErrors)
       return
     }
-    if (!agree) {
-      const message = 'You must agree to the Privacy Policy and Terms & Conditions.'
-      setError(message)
-      toast.error(message)
-      return
-    }
-    setError('')
+
+    setFieldErrors({})
+    setServerError('')
     setLoading(true)
     try {
-      await login(email, password)
+      const { user: loggedInUser } = await login(loginEmail.trim(), loginPassword)
       toast.success('Login successful')
-      navigate('/admin')
+      handlePostAuthRedirect(loggedInUser)
     } catch (err) {
-      const message = err.message || 'Access Denied: Invalid administrator credentials.'
-      setError(message)
-      toast.error(message)
+      const msg = err.message || 'Invalid email or password.'
+      setServerError(msg)
+      toast.error(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const actualSubdomain = getActualSubdomain()
-  const domainName = getDomainCommunityName()
-  const titleName = webTheme.name || (
-    actualSubdomain
-      ? `${actualSubdomain.charAt(0).toUpperCase() + actualSubdomain.slice(1)} Parivar`
-      : (domainName ? (domainName.toLowerCase().includes('parivar') ? domainName : `${domainName} Parivar`) : 'Chaudhary Parivar')
-  )
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault()
+    const errors = {
+      fullName: validateRegisterField('fullName'),
+      registerEmail: validateRegisterField('registerEmail'),
+      mobileNumber: validateRegisterField('mobileNumber'),
+      registerPassword: validateRegisterField('registerPassword'),
+      confirmPassword: validateRegisterField('confirmPassword')
+    }
+    const cleanErrors = Object.fromEntries(Object.entries(errors).filter(([, v]) => Boolean(v)))
 
-  const resolveLogoUrl = (url) => {
-    if (!url) return 'https://service.digitalks.co.in/s3docs/parivar/webLogo/4a9af31273ab4b789503406e4787da2f.webp'
-    if (/^https?:\/\//i.test(url)) return url
-    if (url.startsWith('/')) return url
-    return assetUrl(url)
+    if (Object.keys(cleanErrors).length > 0) {
+      setFieldErrors(cleanErrors)
+      return
+    }
+
+    setFieldErrors({})
+    setServerError('')
+    setLoading(true)
+    try {
+      const { user: registeredUser } = await register({
+        full_name: fullName.trim(),
+        email: registerEmail.trim(),
+        mobile_number: mobileNumber.replace(/\s+/g, '').trim(),
+        password: registerPassword,
+        confirm_password: confirmPassword
+      })
+      toast.success('Registration successful!')
+      handlePostAuthRedirect(registeredUser)
+    } catch (err) {
+      const msg = err.message || 'Registration failed. Please try again.'
+      setServerError(msg)
+      if (msg.toLowerCase().includes('email')) {
+        setSingleFieldError('registerEmail', msg)
+      }
+      toast.error(msg)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const rawLogo = webTheme.webLogo || localStorage.getItem('web_webLogo') || localStorage.getItem('web_logo') || localStorage.getItem('web_appLogo') || 'https://service.digitalks.co.in/s3docs/parivar/webLogo/4a9af31273ab4b789503406e4787da2f.webp'
-  const displayLogo = resolveLogoUrl(rawLogo)
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault()
+    const errors = {
+      resetEmail: validateForgotField('resetEmail'),
+      resetMobile: validateForgotField('resetMobile'),
+      resetPassword: validateForgotField('resetPassword'),
+      resetConfirmPassword: validateForgotField('resetConfirmPassword')
+    }
+    const cleanErrors = Object.fromEntries(Object.entries(errors).filter(([, v]) => Boolean(v)))
+
+    if (Object.keys(cleanErrors).length > 0) {
+      setFieldErrors(cleanErrors)
+      return
+    }
+
+    setFieldErrors({})
+    setServerError('')
+    setLoading(true)
+    try {
+      const res = await forgotPassword({
+        email: resetEmail.trim(),
+        mobile_number: resetMobile.replace(/\s+/g, '').trim(),
+        new_password: resetPassword,
+        confirm_password: resetConfirmPassword
+      })
+      toast.success(res.message || 'Password reset successful!')
+      setLoginEmail(resetEmail.trim())
+      setLoginPassword('')
+      setResetEmail('')
+      setResetMobile('')
+      setResetPassword('')
+      setResetConfirmPassword('')
+      switchMode('login')
+    } catch (err) {
+      const msg = err.message || 'Unable to reset password.'
+      setServerError(msg)
+      toast.error(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const titleName = webTheme.name || 'Shri Surat Kshatriya Samaj Trust'
+  const logoSrc = webTheme.webLogo ? assetUrl(webTheme.webLogo) : logoImg
+
+  const subtitleText =
+    mode === 'register'
+      ? 'Create your account'
+      : mode === 'forgot'
+      ? 'Reset your password'
+      : 'Sign in to your account'
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8FAFC] dark:bg-background text-text relative overflow-hidden font-sans p-4">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center px-4 py-5 font-sans">
+      <div className={`w-full transition-all duration-200 ${mode === 'register' ? 'max-w-[520px]' : 'max-w-[430px]'}`}>
+        {/* Simple Back Link */}
+        <div className="mb-2.5 flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Website</span>
+          </Link>
+        </div>
 
-      {/* Subtle concentric ambient background rings matching reference */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden select-none">
-        <div className="w-[500px] h-[500px] rounded-full border border-slate-200/50 dark:border-border/20 absolute"></div>
-        <div className="w-[850px] h-[850px] rounded-full border border-slate-200/40 dark:border-border/15 absolute"></div>
-        <div className="w-[1250px] h-[1250px] rounded-full border border-slate-200/30 dark:border-border/10 absolute"></div>
-        <div className="w-[1650px] h-[1650px] rounded-full border border-slate-200/20 dark:border-border/5 absolute"></div>
-      </div>
+        {/* Clean Form Card */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_36px_rgba(15,23,42,0.07)] overflow-hidden animate-slide-up">
+          <div className="h-1.5 w-full bg-[#363F4B]" />
 
-      {/* Login Card with Blue Top Accent Bar */}
-      <div className="w-full max-w-[420px] bg-white dark:bg-card border border-slate-200/80 dark:border-border rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-none relative z-10 overflow-hidden animate-slide-up">
-        {/* Blue top accent bar */}
-        <div className="h-1.5 w-full bg-[#1E6FD9]"></div>
-
-        <div className="p-6 sm:p-8">
-          {/* Logo container - Full, proper, prominent visibility */}
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="mb-3 flex items-center justify-center w-full">
+          <div className="p-5 sm:p-7">
+            {/* Logo & Heading */}
+            <div className="flex flex-col items-center text-center mb-4">
               <img
-                src={displayLogo}
+                src={logoSrc}
                 alt={titleName}
-                className="h-24 sm:h-28 w-auto max-w-[280px] object-contain drop-shadow-md transition-transform hover:scale-105"
-                onError={(e) => {
-                  const fallback = 'https://service.digitalks.co.in/s3docs/parivar/webLogo/4a9af31273ab4b789503406e4787da2f.webp'
-                  if (e.currentTarget.src !== fallback) {
-                    e.currentTarget.src = fallback
-                  }
-                }}
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain mb-2"
               />
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                {titleName}
+              </h1>
+              <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                {subtitleText}
+              </p>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-text tracking-tight">
-              {titleName}
-            </h1>
-            <p className="text-xs text-slate-400 dark:text-text-secondary mt-1 font-medium">
-              Admin Portal Sign In
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email Field */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-text-secondary mb-1.5 tracking-wide">
-                Email Address
-              </label>
-              <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-input-bg focus-within:border-[#1E6FD9] focus-within:ring-2 focus-within:ring-[#1E6FD9]/15 transition-all shadow-xs">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none shrink-0" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 bg-transparent text-slate-800 dark:text-text placeholder-slate-400 outline-none"
-                  placeholder="admin@example.com"
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            {/* Password Field */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-text-secondary mb-1.5 tracking-wide">
-                Password
-              </label>
-              <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-input-bg focus-within:border-[#1E6FD9] focus-within:ring-2 focus-within:ring-[#1E6FD9]/15 transition-all shadow-xs">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none shrink-0" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-xs sm:text-sm pl-10 pr-10 py-2.5 bg-transparent text-slate-800 dark:text-text placeholder-slate-400 outline-none"
-                  placeholder="••••••"
-                  disabled={loading}
-                />
+            {/* Mode Switcher */}
+            {mode !== 'forgot' && (
+              <div className="bg-slate-100 p-1 rounded-xl grid grid-cols-2 mb-4">
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 text-slate-400 hover:text-slate-600 dark:hover:text-text transition-colors p-1"
-                  tabIndex={-1}
+                  onClick={() => switchMode('login')}
+                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                    mode === 'login'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                    mode === 'register'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Register
                 </button>
               </div>
-            </div>
+            )}
 
-            {/* Terms & Conditions Checkbox */}
-            <div className="flex items-center gap-2 pt-0.5">
-              <input
-                type="checkbox"
-                id="agree"
-                checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#1E6FD9] focus:ring-[#1E6FD9]/40 cursor-pointer"
-              />
-              <label htmlFor="agree" className="text-[11px] text-slate-500 dark:text-text-secondary cursor-pointer select-none leading-snug">
-                I agree to the{' '}
-                <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#1E6FD9] hover:underline font-medium">
-                  Privacy Policy
-                </a>{' '}
-                and{' '}
-                <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="text-[#1E6FD9] hover:underline font-medium">
-                  Terms & Conditions
-                </a>
-              </label>
-            </div>
+            {/* Login Form */}
+            {mode === 'login' && (
+              <form onSubmit={handleLoginSubmit} noValidate className="space-y-3.5">
+                <InputField
+                  label="Email address"
+                  name="loginEmail"
+                  type="email"
+                  icon={Mail}
+                  value={loginEmail}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value)
+                    clearFieldError('loginEmail')
+                  }}
+                  onBlur={() => setSingleFieldError('loginEmail', validateLoginField('loginEmail'))}
+                  placeholder="Enter your email"
+                  disabled={loading}
+                  autoComplete="email"
+                  error={fieldErrors.loginEmail}
+                />
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 bg-[#1E6FD9] hover:bg-[#185DC0] active:scale-[0.99] text-white py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>{loading ? 'Signing in...' : 'Sign In'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
+                <PasswordField
+                  label="Password"
+                  name="loginPassword"
+                  value={loginPassword}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value)
+                    clearFieldError('loginPassword')
+                  }}
+                  onBlur={() => setSingleFieldError('loginPassword', validateLoginField('loginPassword'))}
+                  placeholder="Enter Password"
+                  show={showLoginPassword}
+                  onToggleShow={() => setShowLoginPassword((prev) => !prev)}
+                  disabled={loading}
+                  autoComplete="current-password"
+                  error={fieldErrors.loginPassword}
+                />
 
-          {/* Secure 256-bit encryption note */}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-text-muted mt-5 select-none">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>Secure 256-bit encrypted administrator login</span>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setServerError('')
+                      setFieldErrors({})
+                      setResetEmail(loginEmail)
+                      setMode('forgot')
+                    }}
+                    className="text-xs font-semibold text-[#363F4B] hover:underline cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+
+                {serverError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{serverError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-[#363F4B] hover:bg-[#252c35] active:scale-[0.99] text-white py-2.5 px-4 rounded-xl font-semibold text-sm shadow-xs transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  <span>{loading ? 'Logging in...' : 'Log in'}</span>
+                </button>
+
+                <p className="text-center text-xs sm:text-[13px] text-slate-500 pt-1">
+                  Don&apos;t have an Account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="font-bold text-[#363F4B] hover:underline cursor-pointer"
+                  >
+                    Sign up
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {/* Register Form */}
+            {mode === 'register' && (
+              <form onSubmit={handleRegisterSubmit} noValidate className="space-y-3">
+                <InputField
+                  label="Full Name"
+                  name="fullName"
+                  type="text"
+                  icon={User}
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value)
+                    clearFieldError('fullName')
+                  }}
+                  onBlur={() => setSingleFieldError('fullName', validateRegisterField('fullName'))}
+                  placeholder="Enter your full name"
+                  disabled={loading}
+                  autoComplete="name"
+                  error={fieldErrors.fullName}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <InputField
+                    label="Email address"
+                    name="registerEmail"
+                    type="email"
+                    icon={Mail}
+                    value={registerEmail}
+                    onChange={(e) => {
+                      setRegisterEmail(e.target.value)
+                      clearFieldError('registerEmail')
+                    }}
+                    onBlur={() => setSingleFieldError('registerEmail', validateRegisterField('registerEmail'))}
+                    placeholder="Enter your email"
+                    disabled={loading}
+                    autoComplete="email"
+                    error={fieldErrors.registerEmail}
+                  />
+
+                  <InputField
+                    label="Mobile Number"
+                    name="mobileNumber"
+                    type="tel"
+                    inputMode="tel"
+                    icon={Phone}
+                    value={mobileNumber}
+                    onChange={(e) => {
+                      setMobileNumber(e.target.value)
+                      clearFieldError('mobileNumber')
+                    }}
+                    onBlur={() => setSingleFieldError('mobileNumber', validateRegisterField('mobileNumber'))}
+                    placeholder="Mobile number"
+                    disabled={loading}
+                    autoComplete="tel"
+                    error={fieldErrors.mobileNumber}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <PasswordField
+                    label="Password"
+                    name="registerPassword"
+                    value={registerPassword}
+                    onChange={(e) => {
+                      const nextVal = e.target.value
+                      setRegisterPassword(nextVal)
+                      clearFieldError('registerPassword')
+                      if (confirmPassword && fieldErrors.confirmPassword) {
+                        setSingleFieldError(
+                          'confirmPassword',
+                          validateRegisterField('confirmPassword', { password: nextVal })
+                        )
+                      }
+                    }}
+                    onBlur={() => setSingleFieldError('registerPassword', validateRegisterField('registerPassword'))}
+                    placeholder="Enter Password"
+                    show={showRegisterPassword}
+                    onToggleShow={() => setShowRegisterPassword((prev) => !prev)}
+                    disabled={loading}
+                    autoComplete="new-password"
+                    error={fieldErrors.registerPassword}
+                  />
+
+                  <PasswordField
+                    label="Confirm Password"
+                    name="confirmPassword"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value)
+                      clearFieldError('confirmPassword')
+                    }}
+                    onBlur={() => setSingleFieldError('confirmPassword', validateRegisterField('confirmPassword'))}
+                    placeholder="Confirm Password"
+                    show={showConfirmPassword}
+                    onToggleShow={() => setShowConfirmPassword((prev) => !prev)}
+                    disabled={loading}
+                    autoComplete="new-password"
+                    error={fieldErrors.confirmPassword}
+                  />
+                </div>
+
+                {serverError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{serverError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-[#363F4B] hover:bg-[#252c35] active:scale-[0.99] text-white py-2.5 px-4 rounded-xl font-semibold text-sm shadow-xs transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  <span>{loading ? 'Registering...' : 'Register'}</span>
+                </button>
+
+                <p className="text-center text-xs sm:text-[13px] text-slate-500 pt-1">
+                  Already have an Account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="font-bold text-[#363F4B] hover:underline cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {/* Forgot Password Form */}
+            {mode === 'forgot' && (
+              <form onSubmit={handleForgotSubmit} noValidate className="space-y-4">
+                <InputField
+                  label="Email address"
+                  name="resetEmail"
+                  type="email"
+                  icon={Mail}
+                  value={resetEmail}
+                  onChange={(e) => {
+                    setResetEmail(e.target.value)
+                    clearFieldError('resetEmail')
+                  }}
+                  onBlur={() => setSingleFieldError('resetEmail', validateForgotField('resetEmail'))}
+                  placeholder="Enter your email"
+                  disabled={loading}
+                  autoComplete="email"
+                  error={fieldErrors.resetEmail}
+                />
+
+                <InputField
+                  label="Registered Mobile Number"
+                  name="resetMobile"
+                  type="tel"
+                  inputMode="tel"
+                  icon={Phone}
+                  value={resetMobile}
+                  onChange={(e) => {
+                    setResetMobile(e.target.value)
+                    clearFieldError('resetMobile')
+                  }}
+                  onBlur={() => setSingleFieldError('resetMobile', validateForgotField('resetMobile'))}
+                  placeholder="Enter your mobile number"
+                  disabled={loading}
+                  autoComplete="tel"
+                  error={fieldErrors.resetMobile}
+                />
+
+                <PasswordField
+                  label="New Password"
+                  name="resetPassword"
+                  value={resetPassword}
+                  onChange={(e) => {
+                    setResetPassword(e.target.value)
+                    clearFieldError('resetPassword')
+                  }}
+                  onBlur={() => setSingleFieldError('resetPassword', validateForgotField('resetPassword'))}
+                  placeholder="Enter Password"
+                  show={showResetPassword}
+                  onToggleShow={() => setShowResetPassword((prev) => !prev)}
+                  disabled={loading}
+                  autoComplete="new-password"
+                  error={fieldErrors.resetPassword}
+                />
+
+                <PasswordField
+                  label="Confirm Password"
+                  name="resetConfirmPassword"
+                  value={resetConfirmPassword}
+                  onChange={(e) => {
+                    setResetConfirmPassword(e.target.value)
+                    clearFieldError('resetConfirmPassword')
+                  }}
+                  onBlur={() => setSingleFieldError('resetConfirmPassword', validateForgotField('resetConfirmPassword'))}
+                  placeholder="Confirm Password"
+                  show={showResetConfirmPassword}
+                  onToggleShow={() => setShowResetConfirmPassword((prev) => !prev)}
+                  disabled={loading}
+                  autoComplete="new-password"
+                  error={fieldErrors.resetConfirmPassword}
+                />
+
+                {serverError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{serverError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-[#363F4B] hover:bg-[#252c35] active:scale-[0.99] text-white py-2.5 px-4 rounded-xl font-semibold text-sm shadow-xs transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  <span>{loading ? 'Resetting...' : 'Reset Password'}</span>
+                </button>
+
+                <p className="text-center text-xs sm:text-[13px] text-slate-500 pt-1">
+                  Remembered your password?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="font-bold text-[#363F4B] hover:underline cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                </p>
+              </form>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Copyright Footer */}
-      <p className="text-[11px] text-slate-400 dark:text-text-muted mt-6 text-center select-none z-10">
-        © {new Date().getFullYear()} {titleName}. All rights reserved.
-      </p>
+        {/* Minimal Footer */}
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 select-none">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+          <span>© {new Date().getFullYear()} {titleName}</span>
+        </div>
+      </div>
     </div>
   )
 }

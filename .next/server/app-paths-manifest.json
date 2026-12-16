@@ -1,0 +1,11 @@
+{
+  "/login/page": "app/login/page.js",
+  "/register/page": "app/register/page.js",
+  "/admin/login/page": "app/admin/login/page.js",
+  "/(web)/page": "app/(web)/page.js",
+  "/(web)/book-wadi/page": "app/(web)/book-wadi/page.js",
+  "/(web)/dashboard/page": "app/(web)/dashboard/page.js",
+  "/admin/(protected)/dashboard/page": "app/admin/(protected)/dashboard/page.js",
+  "/admin/(protected)/bookings/page": "app/admin/(protected)/bookings/page.js",
+  "/admin/(protected)/settings/page": "app/admin/(protected)/settings/page.js"
+}

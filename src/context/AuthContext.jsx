@@ -1,76 +1,41 @@
 import React, { createContext, useState, useCallback, useEffect } from 'react'
-import { API_BASE, getSubdomainTenant, getActualSubdomain, getCommunityFullName } from '../lib/api'
+import { API_BASE, getCommunityFullName } from '../lib/api'
+import { AUTH_ENDPOINTS } from '../utils/endpoints'
 
 export const AuthContext = createContext()
 
+const WEB_THEME_KEYS = [
+  'backgroundColor', 'borderColor', 'buttonColor', 'fontColor',
+  'gradientEnd', 'gradientStart', 'primaryColor', 'secondaryColor', 'textColor',
+  'name', 'webLogo', 'favicon', 'address', 'timing', 'phone', 'email',
+  'facebook', 'instagram', 'youtube', 'twitter', 'whatsapp',
+  'cta_label', 'cta_link',
+  'activities_subtitle', 'activities_title',
+  'news_subtitle', 'news_title', 'news_more_label', 'news_more_link',
+  'copyright_text'
+]
+
 const storeWebTheme = (themeData) => {
   if (!themeData) return
-
-  const themeKeys = [
-    'backgroundColor',
-    'borderColor',
-    'buttonColor',
-    'fontColor',
-    'gradientEnd',
-    'gradientStart',
-    'primaryColor',
-    'secondaryColor',
-    'textColor',
-    'name',
-    'webLogo',
-    'favicon',
-    'phone',
-    'email',
-    'facebook',
-    'instagram',
-    'twitter',
-    'youtube',
-    'whatsapp',
-    'bannerImages'
-  ]
-
-  themeKeys.forEach((key) => {
+  WEB_THEME_KEYS.forEach((key) => {
     const value = themeData[key]
     const storageKey = `web_${key}`
-
     if (value === undefined || value === null || value === '') {
       localStorage.removeItem(storageKey)
     } else if (Array.isArray(value)) {
       localStorage.setItem(storageKey, JSON.stringify(value))
     } else {
-      localStorage.setItem(storageKey, value)
+      localStorage.setItem(storageKey, String(value))
     }
   })
 }
 
-/**
- * Fetch and cache WEBSITE theme colors from backend
- * 
- * IMPORTANT: This is ONLY for website pages (WebHeader, etc.)
- * Admin dashboard uses separate theme system (CSS variables in theme.js)
- * 
- * Website theme colors are stored with 'web_' prefix in localStorage:
- * - web_primaryColor, web_backgroundColor, web_gradientStart, etc.
- * 
- * NO CONFLICT with admin dashboard theme colors!
- */
 const fetchWebTheme = async () => {
   try {
-    const apiBase = import.meta.env.VITE_API_BASE || 'http://localhost:5000'
-    const tenantCode = getSubdomainTenant() || localStorage.getItem('tenant_code') || ''
-    const headers = {}
-    if (tenantCode) {
-      headers['x-tenant-id'] = tenantCode
-    }
-
-    const response = await fetch(`${apiBase}/api/get_app_theme`, { headers })
-    if (!response.ok) {
-      throw new Error(`Theme fetch failed with status ${response.status}`)
-    }
-
+    const response = await fetch(`${API_BASE}/api/get_app_theme`)
+    if (!response.ok) return
     const json = await response.json()
     const themeData = json.data || json
-
     if (themeData) {
       storeWebTheme(themeData)
       window.dispatchEvent(new Event('web-theme-updated'))
@@ -95,23 +60,15 @@ export function AuthProvider({ children }) {
     const webLogo = localStorage.getItem('web_webLogo') || ''
     const name = localStorage.getItem('web_name') || ''
 
-    setWebTheme({
-      webLogo,
-      name,
-      favicon: rawFavicon
-    })
+    setWebTheme({ webLogo, name, favicon: rawFavicon })
 
-    // Dynamically update document title in browser tab based on domain / parivar name
-    const communityName = getCommunityFullName() || name || 'Parivar'
-    document.title = communityName.toLowerCase().includes('parivar')
-      ? `${communityName} Admin Panel`
-      : `${communityName} Parivar Admin Panel`
+    const siteName = getCommunityFullName() || name || 'Shri Surat Kshatriya Samaj Trust'
+    document.title = siteName
 
-    // Dynamically update document favicon in browser tab
     if (rawFavicon) {
       const fullFaviconUrl = /^https?:\/\//i.test(rawFavicon)
         ? rawFavicon
-        : `${import.meta.env.VITE_API_BASE || 'http://localhost:5000'}${rawFavicon.startsWith('/') ? rawFavicon : `/${rawFavicon}`}`
+        : `${API_BASE}${rawFavicon.startsWith('/') ? rawFavicon : `/${rawFavicon}`}`
 
       let link = document.querySelector("link[rel~='icon']")
       if (!link) {
@@ -123,32 +80,17 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // Initialize from localStorage and fetch theme
   useEffect(() => {
     const init = async () => {
-      // Sync tenant if subdomain is present
-      const currentSubdomain = getSubdomainTenant()
-      const storedTenant = localStorage.getItem('tenant_code')
-      if (currentSubdomain && currentSubdomain !== storedTenant) {
-        localStorage.setItem('tenant_code', currentSubdomain)
-        // Clear cached web theme of previous tenant to prevent showing wrong parivar name
-        Object.keys(localStorage)
-          .filter((k) => k.startsWith('web_'))
-          .forEach((k) => localStorage.removeItem(k))
-      }
-
-      // Restore auth state
       const stored = localStorage.getItem('auth_token')
       const storedUser = localStorage.getItem('auth_user')
       if (stored) {
         setToken(stored)
         setUser(storedUser ? JSON.parse(storedUser) : null)
-        // Refresh profile from backend to get fresh role & permissions
         try {
-          const apiBase = import.meta.env.VITE_API_BASE || 'http://localhost:5000'
-          const headers = { 'Authorization': `Bearer ${stored}` }
-          if (storedTenant || currentSubdomain) headers['x-tenant-id'] = currentSubdomain || storedTenant
-          const profileRes = await fetch(`${apiBase}/api/auth/me`, { headers })
+          const profileRes = await fetch(`${API_BASE}/api${AUTH_ENDPOINTS.ME}`, {
+            headers: { Authorization: `Bearer ${stored}` }
+          })
           if (profileRes.ok) {
             const pJson = await profileRes.json()
             const freshUser = pJson.data || pJson.user || pJson
@@ -156,14 +98,17 @@ export function AuthProvider({ children }) {
               setUser(freshUser)
               localStorage.setItem('auth_user', JSON.stringify(freshUser))
             }
+          } else if (profileRes.status === 401) {
+            localStorage.removeItem('auth_token')
+            localStorage.removeItem('auth_user')
+            setToken(null)
+            setUser(null)
           }
         } catch (_) {}
       }
 
-      // Fetch website theme colors (separate from admin dashboard theme)
       await fetchWebTheme()
       refreshTheme()
-
       setLoading(false)
     }
 
@@ -176,78 +121,89 @@ export function AuthProvider({ children }) {
     }
   }, [refreshTheme])
 
-  const login = useCallback(async (email, password, tenantCode = '') => {
-    const apiBase = API_BASE
-    const actualSubdomain = getActualSubdomain()
-    const effectiveTenant = tenantCode || actualSubdomain || ''
-    
-    const headers = { 'Content-Type': 'application/json' }
-    if (effectiveTenant) {
-      headers['x-tenant-id'] = effectiveTenant
-    }
-    
-    const res = await fetch(`${apiBase}/api/admin_login`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ email, password })
-    })
-
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}))
-      throw new Error(errorData.message || 'Login failed')
-    }
-
-    const json = await res.json()
-    const payload = json.data || json // Support nested {data: {token, user}} and flat responses
-
-    const { token: receivedToken, user: receivedUser } = payload
-
+  const persistAuthSession = useCallback(async (payload) => {
+    const { token: receivedToken, user: receivedUser } = payload || {}
     if (!receivedToken || !receivedUser) {
-      throw new Error('Invalid login response from server')
-    }
-
-    const detectedTenant = payload.tenant_code || receivedUser.tenant_code || effectiveTenant || ''
-    if (detectedTenant) {
-      localStorage.setItem('tenant_code', detectedTenant)
-    } else if (!actualSubdomain) {
-      localStorage.removeItem('tenant_code')
+      throw new Error('Invalid authentication response from server')
     }
 
     localStorage.setItem('auth_token', receivedToken)
     localStorage.setItem('auth_user', JSON.stringify(receivedUser))
     setToken(receivedToken)
     setUser(receivedUser)
-    
-    // Refresh theme after login to get tenant-specific theme immediately
+
     await fetchWebTheme()
     refreshTheme()
-
     return { token: receivedToken, user: receivedUser }
   }, [refreshTheme])
+
+  const login = useCallback(async (email, password) => {
+    const res = await fetch(`${API_BASE}/api${AUTH_ENDPOINTS.LOGIN}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    })
+
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(json.message || 'Login failed')
+    }
+
+    return persistAuthSession(json.data || json)
+  }, [persistAuthSession])
+
+  const register = useCallback(async ({ full_name, email, mobile_number, password, confirm_password }) => {
+    const res = await fetch(`${API_BASE}/api${AUTH_ENDPOINTS.REGISTER}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name, email, mobile_number, password, confirm_password })
+    })
+
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(json.message || 'Registration failed')
+    }
+
+    return persistAuthSession(json.data || json)
+  }, [persistAuthSession])
+
+  const forgotPassword = useCallback(async ({ email, mobile_number, new_password, confirm_password }) => {
+    const res = await fetch(`${API_BASE}/api${AUTH_ENDPOINTS.FORGOT_PASSWORD}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, mobile_number, new_password, confirm_password })
+    })
+
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(json.message || 'Failed to reset password')
+    }
+
+    return json
+  }, [])
 
   const logout = useCallback(() => {
     setUser(null)
     setToken(null)
     localStorage.removeItem('auth_token')
     localStorage.removeItem('auth_user')
-
-    // If not locked into a URL subdomain, clear tenant_code so next login starts fresh
-    const actualSubdomain = getActualSubdomain()
-    if (!actualSubdomain) {
-      localStorage.removeItem('tenant_code')
-    }
-
-    // Clear cached website theme to prevent showing old tenant's data/logo
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith('web_'))
-      .forEach((k) => localStorage.removeItem(k))
-
-    setWebTheme({ webLogo: '', name: '' })
     refreshTheme()
   }, [refreshTheme])
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, webTheme, refreshTheme }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        login,
+        register,
+        forgotPassword,
+        logout,
+        webTheme,
+        refreshTheme
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )
