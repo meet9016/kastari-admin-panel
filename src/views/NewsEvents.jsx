@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useCallback, useEffect, useState } from 'react'
 import { Newspaper, Plus, Edit2, Trash2, ImageOff } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../lib/api'

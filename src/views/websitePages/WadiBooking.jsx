@@ -1,5 +1,8 @@
+'use client'
+
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   MapPin,
   ChevronLeft,
@@ -90,8 +93,9 @@ const formatReadableDate = (dateStr) => {
 
 export default function WadiBooking() {
   const { user, token } = useContext(AuthContext)
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname() || '/book-wadi'
+  const searchParams = useSearchParams()
   const isAuthenticated = Boolean(token && user)
 
   const initialTab = searchParams.get('tab') === 'my-bookings' && isAuthenticated ? 'my-bookings' : 'calendar'
@@ -127,6 +131,7 @@ export default function WadiBooking() {
   })
 
   const [instructionsExpanded, setInstructionsExpanded] = useState(true)
+  const [hoveredDate, setHoveredDate] = useState('')
 
   useEffect(() => {
     const tabParam = searchParams.get('tab')
@@ -179,7 +184,7 @@ export default function WadiBooking() {
 
   useEffect(() => {
     fetchAvailability(selectedPlaceId, month)
-  }, [selectedPlaceId, month])
+  }, [selectedPlaceId, month, token, user?.id])
 
   useEffect(() => {
     fetchMyBookings()
@@ -207,7 +212,10 @@ export default function WadiBooking() {
       const isBooked = Boolean(info.is_fully_booked)
       const isPartial = !isBooked && Array.isArray(info.booked_slots) && info.booked_slots.length > 0
       const myPending = (info.my_bookings || []).some((b) => b.status === 'pending')
-      const myApproved = (info.my_bookings || []).some((b) => b.status === 'approved')
+      const myApprovedBookings = isAuthenticated
+        ? (info.my_bookings || []).filter((b) => b.status === 'approved')
+        : []
+      const myApproved = myApprovedBookings.length > 0
 
       cells.push({
         type: 'day',
@@ -220,12 +228,13 @@ export default function WadiBooking() {
         bookedSlots: info.booked_slots || [],
         myPending,
         myApproved,
+        myApprovedBookings,
         isAvailable: !isPast && !isBooked
       })
     }
 
     return cells
-  }, [month, datesMap, todayStr])
+  }, [month, datesMap, todayStr, isAuthenticated])
 
   const handleDateClick = (cell) => {
     if (!cell || cell.type !== 'day') return
@@ -240,7 +249,7 @@ export default function WadiBooking() {
 
     if (!isAuthenticated) {
       toast.error('Please login first to book a Wadi slot.')
-      navigate('/login?redirect=/book-wadi')
+      router.push('/login?redirect=/book-wadi')
       return
     }
 
@@ -271,7 +280,7 @@ export default function WadiBooking() {
     e.preventDefault()
     if (!isAuthenticated) {
       toast.error('Please login first to book a Wadi slot.')
-      navigate('/login?redirect=/book-wadi')
+      router.push('/login?redirect=/book-wadi')
       return
     }
 
@@ -330,14 +339,14 @@ export default function WadiBooking() {
   const switchTab = (nextTab) => {
     if (nextTab === 'my-bookings' && !isAuthenticated) {
       toast.error('Please login to view your bookings.')
-      navigate('/login?redirect=/book-wadi?tab=my-bookings')
+      router.push('/login?redirect=/book-wadi?tab=my-bookings')
       return
     }
     setActiveTab(nextTab)
     if (nextTab === 'my-bookings') {
-      setSearchParams({ tab: 'my-bookings' })
+      router.replace(`${pathname}?tab=my-bookings`)
     } else {
-      setSearchParams({})
+      router.replace(pathname)
     }
   }
 
@@ -373,7 +382,7 @@ export default function WadiBooking() {
               </p>
             </div>
             <Link
-              to="/login?redirect=/book-wadi"
+              href="/login?redirect=/book-wadi"
               className="inline-flex items-center justify-center rounded-full bg-[#000046] hover:bg-[#0d0d66] text-white px-5 py-2 text-xs font-semibold shrink-0 transition-colors"
             >
               Login to Book
@@ -501,7 +510,7 @@ export default function WadiBooking() {
                 </div>
               ) : (
                 <div className="grid grid-cols-7 gap-2 sm:gap-3">
-                  {calendarCells.map((cell) => {
+                  {calendarCells.map((cell, cellIdx) => {
                     if (cell.type === 'empty') {
                       return (
                         <div
@@ -512,7 +521,7 @@ export default function WadiBooking() {
                     }
 
                     const baseClass =
-                      'h-20 sm:h-24 lg:h-28 rounded-lg border p-2.5 sm:p-3.5 flex flex-col justify-between text-left transition-all relative'
+                      'w-full h-20 sm:h-24 lg:h-28 rounded-lg border p-2.5 sm:p-3.5 flex flex-col justify-between text-left transition-all relative'
 
                     let stateClass = 'bg-white border-slate-200 hover:border-[#000046] hover:shadow-sm cursor-pointer'
                     let dotClass = 'bg-emerald-500'
@@ -532,44 +541,96 @@ export default function WadiBooking() {
                       statusTitle = `Booked: ${cell.bookedSlots.join(', ')} | Other slot available`
                     }
 
-                    return (
-                      <button
-                        key={cell.key}
-                        type="button"
-                        onClick={() => handleDateClick(cell)}
-                        title={statusTitle}
-                        className={`${baseClass} ${stateClass}`}
-                      >
-                        <div className="flex items-start justify-between w-full">
-                          <span className="text-xs sm:text-sm font-semibold">
-                            {cell.day}
-                          </span>
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
-                        </div>
+                    const ownBookedNotes = isAuthenticated ? (cell.myApprovedBookings || []) : []
+                    const ownNotesWithRemarks = ownBookedNotes.filter(
+                      (b) => Boolean(b.admin_remarks && String(b.admin_remarks).trim())
+                    )
+                    const showOwnNoteTooltip = ownNotesWithRemarks.length > 0
+                    if (showOwnNoteTooltip) {
+                      statusTitle = ownNotesWithRemarks
+                        .map((b) => `Admin Note: ${b.admin_remarks}`)
+                        .join(' | ')
+                    }
 
-                        <div className="hidden sm:flex flex-col gap-0.5">
-                          {cell.isBooked && (
-                            <span className="text-[10px] font-semibold text-rose-600 truncate">
-                              Booked
+                    const colIndex = cellIdx % 7
+                    const tooltipAlignClass =
+                      colIndex === 0
+                        ? 'left-0'
+                        : colIndex === 6
+                        ? 'right-0'
+                        : 'left-1/2 -translate-x-1/2'
+
+                    const isHovered = showOwnNoteTooltip && hoveredDate === cell.dateStr
+
+                    return (
+                      <div
+                        key={cell.key}
+                        className="relative"
+                        onMouseEnter={() => {
+                          if (showOwnNoteTooltip) setHoveredDate(cell.dateStr)
+                        }}
+                        onMouseLeave={() => {
+                          if (hoveredDate === cell.dateStr) setHoveredDate('')
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleDateClick(cell)}
+                          title={statusTitle}
+                          className={`${baseClass} ${stateClass}`}
+                        >
+                          <div className="flex items-start justify-between w-full">
+                            <span className="text-xs sm:text-sm font-semibold">
+                              {cell.day}
                             </span>
-                          )}
-                          {cell.isPartial && (
-                            <span className="text-[10px] font-semibold text-amber-700 truncate">
-                              {cell.bookedSlots.join(', ')} Taken
-                            </span>
-                          )}
-                          {!cell.isBooked && !cell.isPast && cell.myPending && (
-                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold truncate">
-                              Pending
-                            </span>
-                          )}
-                          {cell.myApproved && (
-                            <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold truncate">
-                              Your Booking
-                            </span>
-                          )}
-                        </div>
-                      </button>
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+                          </div>
+
+                          <div className="hidden sm:flex flex-col gap-0.5">
+                            {cell.isBooked && (
+                              <span className="text-[10px] font-semibold text-rose-600 truncate">
+                                Booked
+                              </span>
+                            )}
+                            {cell.isPartial && (
+                              <span className="text-[10px] font-semibold text-amber-700 truncate">
+                                {cell.bookedSlots.join(', ')} Taken
+                              </span>
+                            )}
+                            {!cell.isBooked && !cell.isPast && cell.myPending && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold truncate">
+                                Pending
+                              </span>
+                            )}
+                            {cell.myApproved && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold truncate">
+                                Your Booking
+                              </span>
+                            )}
+                          </div>
+                        </button>
+
+                        {/* Hover Admin Note Popover — ONLY visible for the logged-in user's own booked slots */}
+                        {isHovered && (
+                          <div
+                            className={`pointer-events-none absolute bottom-full ${tooltipAlignClass} mb-2 z-50 w-60 sm:w-64 rounded-xl bg-slate-900 text-white p-3 shadow-2xl border border-slate-700 text-left animate-fade-in`}
+                          >
+                            <div className="space-y-2">
+                              {ownNotesWithRemarks.map((b) => (
+                                <div key={b.id} className="text-xs space-y-0.5 border-t border-white/10 pt-1.5 first:border-t-0 first:pt-0">
+                                  <p className="font-semibold text-[#eaa68b]">
+                                    {b.booking_code ? `${b.booking_code} • ` : ''}{b.slot}
+                                  </p>
+                                  <p className="text-xs text-slate-100 leading-snug break-words">
+                                    <span className="font-semibold text-emerald-300">Admin Note:</span>{' '}
+                                    {b.admin_remarks}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
                 </div>

@@ -1,13 +1,20 @@
 import axios from 'axios'
 import { toast } from './toast'
 
-export const API_BASE = import.meta.env.VITE_API_BASE || `http://${window.location.hostname}:5006`
+const resolveApiBase = () => {
+  if (process.env.NEXT_PUBLIC_API_BASE) return process.env.NEXT_PUBLIC_API_BASE
+  if (typeof window !== 'undefined') return `http://${window.location.hostname}:5006`
+  return 'http://localhost:5006'
+}
+
+export const API_BASE = resolveApiBase()
 
 export const assetUrl = (path) => {
   if (!path) return ''
+  if (typeof path === 'object' && path?.src) return path.src
   const cleanPath = Array.isArray(path) ? path[0] : path
   if (!cleanPath || typeof cleanPath !== 'string') return ''
-  if (/^https?:\/\//i.test(cleanPath)) return cleanPath
+  if (/^https?:\/\//i.test(cleanPath) || cleanPath.startsWith('/_next/')) return cleanPath
   return `${API_BASE}${cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`}`
 }
 
@@ -26,11 +33,15 @@ export const uploadFileToDigitalks = async (file, folder = 'kshatriya-samaj') =>
 export const getActualSubdomain = () => ''
 export const getSubdomainTenant = () => ''
 
-export const getDomainCommunityName = () =>
-  localStorage.getItem('web_name') || 'Shri Surat Kshatriya Samaj Trust'
+export const getDomainCommunityName = () => {
+  if (typeof window === 'undefined') return 'Shri Surat Kshatriya Samaj Trust'
+  return localStorage.getItem('web_name') || 'Shri Surat Kshatriya Samaj Trust'
+}
 
-export const getCommunityFullName = () =>
-  localStorage.getItem('web_name') || 'Shri Surat Kshatriya Samaj Trust'
+export const getCommunityFullName = () => {
+  if (typeof window === 'undefined') return 'Shri Surat Kshatriya Samaj Trust'
+  return localStorage.getItem('web_name') || 'Shri Surat Kshatriya Samaj Trust'
+}
 
 const api = axios.create({
   baseURL: `${API_BASE}/api`,
@@ -49,11 +60,13 @@ export const memberApi = axios.create({
 const setupInterceptors = (axiosInstance) => {
   axiosInstance.interceptors.request.use(
     (config) => {
-      const token = localStorage.getItem('auth_token')
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('auth_token')
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`
+        }
       }
-      if (config.data instanceof FormData) {
+      if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
         if (config.headers?.delete) {
           config.headers.delete('Content-Type')
           config.headers.delete('content-type')
@@ -71,10 +84,12 @@ const setupInterceptors = (axiosInstance) => {
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
-        localStorage.removeItem('auth_token')
-        localStorage.removeItem('auth_user')
-        if (!window.location.pathname.startsWith('/login')) {
-          window.location.href = '/login'
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('auth_token')
+          localStorage.removeItem('auth_user')
+          if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/admin/login')) {
+            window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login'
+          }
         }
         return Promise.reject(error)
       }

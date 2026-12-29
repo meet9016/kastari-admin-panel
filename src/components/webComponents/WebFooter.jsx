@@ -1,29 +1,32 @@
+'use client'
+
 import React from 'react'
+import Link from 'next/link'
 import { MapPin, Mail, Phone } from 'lucide-react'
 
 const NAVIGATION_LINKS = [
   { label: 'Home', href: '/' },
-  { label: 'About Kshatriya Samaj', href: '#about-trust' },
+  { label: 'About Kshatriya Samaj', href: '/about-us' },
   { label: 'History', href: '#' },
   { label: 'Medical Facilities', href: '#' },
   { label: 'News/Events', href: '#news-events' },
   { label: 'Photo Gallery', href: '#' },
-  { label: 'Contact', href: '#footer-contact' }
+  { label: 'Contact', href: '/contact-us' }
 ]
 
 const MANAGEMENT_LINKS = [
   { label: 'Shradhanjali', href: '#' },
-  { label: 'Trustee Mandal', href: '#' },
-  { label: 'Managing Committee', href: '#' },
+  { label: 'Trustee & EX-President', href: '/trustee-and-ex-president' },
+  { label: 'Managing Committee', href: '/managing-committee' },
   { label: 'Election Managing Committee', href: '#' }
 ]
 
 const ACTIVITY_LINKS = [
-  { label: 'Samuh Lagan', href: '#activities' },
-  { label: 'Digital Facility X-Ray Machine', href: '#activities' },
-  { label: 'Free Eye Camp', href: '#activities' },
+  { label: 'Samuh Lagan', href: '/samuh-lagan' },
+  { label: 'Digital Facility X-Ray Machine', href: '/digital-x-ray-machine' },
+  { label: 'Free Eye Camp', href: '/free-eye-checkup' },
   { label: 'Election of Managing Committee', href: '#activities' },
-  { label: 'Vidhyarthi Utkarsh Yojna', href: '#activities' },
+  { label: 'Vidhyarthi Utkarsh Yojna', href: '/vidhyarthi-utkarsh-yojna' },
   { label: 'Garden', href: '#activities' }
 ]
 
@@ -130,9 +133,9 @@ export default function WebFooter({ siteConfig = {} }) {
               Desiration Hub.
             </a>
           </div>
-          <a href="/login" className="text-white/60 hover:text-white transition-colors text-xs">
+          <Link href="/admin/login" className="text-white/60 hover:text-white transition-colors text-xs">
             Admin Login
-          </a>
+          </Link>
         </div>
       </div>
     </footer>

@@ -1,5 +1,7 @@
-import React, { useContext } from 'react'
-import { Navigate } from 'react-router-dom'
+'use client'
+
+import React, { useContext, useEffect } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { AuthContext } from '../context/AuthContext'
 
 export const isAdminUser = (user) => Boolean(
@@ -12,21 +14,23 @@ export const isAdminUser = (user) => Boolean(
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useContext(AuthContext)
+  const router = useRouter()
+  const pathname = usePathname() || '/admin/dashboard'
 
-  if (loading) {
+  useEffect(() => {
+    if (loading) return
+    if (!user || !isAdminUser(user)) {
+      const target = pathname.startsWith('/admin') ? pathname : '/admin/dashboard'
+      router.replace(`/admin/login?redirect=${encodeURIComponent(target)}`)
+    }
+  }, [user, loading, router, pathname])
+
+  if (loading || !user || !isAdminUser(user)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-text-secondary animate-pulse">Loading...</div>
+        <div className="text-text-secondary animate-pulse">Redirecting to Admin Login...</div>
       </div>
     )
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />
-  }
-
-  if (!isAdminUser(user)) {
-    return <Navigate to="/" replace />
   }
 
   return children

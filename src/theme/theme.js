@@ -81,6 +81,7 @@ export const darkTheme = {
 export const activeTheme = 'light';
 
 export const applyTheme = (themeName) => {
+  if (typeof document === 'undefined') return;
   const selectedTheme = themeName === 'dark' ? darkTheme : lightTheme;
   const root = document.documentElement;
   Object.entries(selectedTheme.colors).forEach(([key, value]) => {

@@ -1,5 +1,7 @@
+'use client'
+
 import React, { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   Settings, Save, RefreshCw, Upload, X, Globe, Star,
   Mail, Phone, Facebook, Twitter, Instagram, Youtube, MessageCircle,
@@ -151,7 +153,9 @@ const SectionHeader = ({ icon: Icon, title }) => (
 export default function SettingsPage() {
   const [config, setConfig] = useState(DEFAULT_CONFIG)
   const [logoFiles, setLogoFiles] = useState({ webLogo: null, favicon: null })
-  const [searchParams, setSearchParams] = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname() || '/admin/settings'
+  const searchParams = useSearchParams()
   const tabFromUrl = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(tabFromUrl === 'theme' ? 'theme' : 'branding')
   const [loading, setLoading] = useState(false)
@@ -165,7 +169,7 @@ export default function SettingsPage() {
 
   const handleTabChange = (key) => {
     setActiveTab(key)
-    setSearchParams({ tab: key }, { replace: true })
+    router.replace(`${pathname}?tab=${key}`)
   }
 
   useEffect(() => {

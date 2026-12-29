@@ -1,5 +1,8 @@
+'use client'
+
 import React, { useContext, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   Eye,
   EyeOff,
@@ -151,9 +154,10 @@ function PasswordField({
 }
 
 export default function Login({ initialMode = 'login', adminOnly = false }) {
-  const { login, register, forgotPassword, token, user } = useContext(AuthContext)
-  const navigate = useNavigate()
-  const location = useLocation()
+  const { login, register, forgotPassword, logout, token, user } = useContext(AuthContext)
+  const router = useRouter()
+  const pathname = usePathname() || ''
+  const searchParams = useSearchParams()
 
   const [mode, setMode] = useState(initialMode === 'register' && !adminOnly ? 'register' : 'login')
   const [webTheme, setWebTheme] = useState({
@@ -192,23 +196,23 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
       setMode('login')
       return
     }
-    if (location.pathname === '/register') {
+    if (pathname === '/register') {
       setMode('register')
-    } else if (location.pathname === '/login' && mode === 'register' && initialMode !== 'register') {
+    } else if (pathname === '/login' && mode === 'register' && initialMode !== 'register') {
       setMode('login')
     }
-  }, [location.pathname, initialMode, adminOnly])
+  }, [pathname, initialMode, adminOnly])
 
   useEffect(() => {
     if (token && user) {
-      const redirectParam = new URLSearchParams(location.search).get('redirect')
+      const redirectParam = searchParams.get('redirect')
       if (isAdminUser(user)) {
-        navigate(redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin/dashboard', { replace: true })
+        router.replace(redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin/dashboard')
       } else if (!adminOnly) {
-        navigate(redirectParam || '/', { replace: true })
+        router.replace(redirectParam || '/')
       }
     }
-  }, [token, user, navigate, location.search, adminOnly])
+  }, [token, user, router, searchParams, adminOnly])
 
   useEffect(() => {
     const loadWebTheme = async () => {
@@ -249,19 +253,20 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
     setServerError('')
     setFieldErrors({})
     setMode(nextMode)
-    if (nextMode === 'login' && location.pathname !== '/login') {
-      navigate('/login', { replace: true })
-    } else if (nextMode === 'register' && location.pathname !== '/register') {
-      navigate('/register', { replace: true })
+    if (adminOnly) return
+    if (nextMode === 'login' && pathname !== '/login') {
+      router.replace('/login')
+    } else if (nextMode === 'register' && pathname !== '/register') {
+      router.replace('/register')
     }
   }
 
   const handlePostAuthRedirect = (authUser) => {
-    const redirectParam = new URLSearchParams(location.search).get('redirect')
+    const redirectParam = searchParams.get('redirect')
     if (isAdminUser(authUser)) {
-      navigate(redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin/dashboard', { replace: true })
+      router.replace(redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin/dashboard')
     } else {
-      navigate(redirectParam && !redirectParam.startsWith('/admin') ? redirectParam : '/', { replace: true })
+      router.replace(redirectParam && !redirectParam.startsWith('/admin') ? redirectParam : '/')
     }
   }
 
@@ -479,7 +484,7 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
         {/* Simple Back Link */}
         <div className="mb-2.5 flex items-center justify-between">
           <Link
-            to="/"
+            href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -509,8 +514,20 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
 
             {/* Non-admin notice when visiting /admin/login */}
             {adminOnly && token && user && !isAdminUser(user) && (
-              <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-                Currently signed in as <strong>{user.name || user.email}</strong> (Member). Please sign in with an Administrator account to open the Admin Panel.
+              <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex flex-col gap-1.5">
+                <span>
+                  Currently signed in as <strong>{user.name || user.email}</strong> (Member). Please sign in with an Administrator account to open the Admin Panel.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout()
+                    toast.success('Signed out member session')
+                  }}
+                  className="self-start font-bold text-amber-900 underline hover:text-amber-950 cursor-pointer"
+                >
+                  Sign out member session
+                </button>
               </div>
             )}
 

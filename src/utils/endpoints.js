@@ -5,6 +5,25 @@ export const NAVBAR_ENDPOINTS = {
   DELETE: (id) => `/navbar/${id}`
 }
 
+export const ABOUT_US_ENDPOINTS = {
+  GET: '/about-us',
+  UPDATE: '/about-us'
+}
+
+export const CONTACT_US_ENDPOINTS = {
+  GET: '/contact-us',
+  UPDATE: '/contact-us'
+}
+
+export const MANAGEMENT_ENDPOINTS = {
+  GET_LIST: '/management',
+  CREATE: '/management',
+  UPDATE: (id) => `/management/${id}`,
+  DELETE: (id) => `/management/${id}`,
+  GET_PAGE: (category) => `/management/pages/${category}`,
+  UPDATE_PAGE: (category) => `/management/pages/${category}`
+}
+
 export const BANNER_ENDPOINTS = {
   GET_LIST: '/banners',
   CREATE: '/banners',
@@ -17,6 +36,15 @@ export const ACTIVITY_ENDPOINTS = {
   CREATE: '/activities',
   UPDATE: (id) => `/activities/${id}`,
   DELETE: (id) => `/activities/${id}`
+}
+
+export const ACTIVITY_PAGE_ENDPOINTS = {
+  GET_LIST: '/activity-pages',
+  GET_BY_SLUG: (slug) => `/activity-pages/${slug}`,
+  SAVE_META: (slug) => `/activity-pages/${slug}`,
+  ADD_ITEM: (slug) => `/activity-pages/${slug}/items`,
+  UPDATE_ITEM: (slug, itemId) => `/activity-pages/${slug}/items/${itemId}`,
+  DELETE_ITEM: (slug, itemId) => `/activity-pages/${slug}/items/${itemId}`
 }
 
 export const NEWS_EVENT_ENDPOINTS = {
@@ -51,14 +79,22 @@ export const BOOKING_ENDPOINTS = {
 }
 
 export const PUBLIC_ENDPOINTS = {
-  HOME: '/public/home'
+  HOME: '/public/home',
+  ABOUT_US: '/public/about-us',
+  CONTACT_US: '/public/contact-us',
+  MANAGEMENT: (category) => `/public/management/${category}`,
+  ACTIVITY_PAGE: (slug) => `/public/activity-pages/${slug}`
 }
 
 export default {
   AUTH: AUTH_ENDPOINTS,
   NAVBAR: NAVBAR_ENDPOINTS,
+  ABOUT_US: ABOUT_US_ENDPOINTS,
+  CONTACT_US: CONTACT_US_ENDPOINTS,
+  MANAGEMENT: MANAGEMENT_ENDPOINTS,
   BANNER: BANNER_ENDPOINTS,
   ACTIVITY: ACTIVITY_ENDPOINTS,
+  ACTIVITY_PAGE: ACTIVITY_PAGE_ENDPOINTS,
   NEWS_EVENT: NEWS_EVENT_ENDPOINTS,
   THEME: THEME_ENDPOINTS,
   BOOKING: BOOKING_ENDPOINTS,

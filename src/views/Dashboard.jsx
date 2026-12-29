@@ -1,5 +1,7 @@
+'use client'
+
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 import { Menu, Image as ImageIcon, Sparkles, Newspaper, Settings, ExternalLink, ChevronRight, ImageOff } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../lib/api'
 
@@ -30,7 +32,7 @@ function StatCard({ title, total, active, icon: Icon, gradientClass, onClick }) 
 }
 
 function RecentListCard({ title, routePath, items = [], emptyText }) {
-  const navigate = useNavigate()
+  const router = useRouter()
 
   return (
     <div className="bg-surface border border-border rounded-2xl shadow-sm flex flex-col overflow-hidden">
@@ -38,7 +40,7 @@ function RecentListCard({ title, routePath, items = [], emptyText }) {
         <h3 className="text-sm font-bold text-text">{title}</h3>
         <button
           type="button"
-          onClick={() => navigate(routePath)}
+          onClick={() => router.push(routePath)}
           className="text-xs font-semibold text-primary hover:underline cursor-pointer"
         >
           Manage
@@ -81,7 +83,7 @@ function RecentListCard({ title, routePath, items = [], emptyText }) {
 }
 
 export default function Dashboard() {
-  const navigate = useNavigate()
+  const router = useRouter()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -115,7 +117,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate('/admin/settings')}
+            onClick={() => router.push('/admin/settings')}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-surface hover:bg-surface-secondary text-xs font-semibold text-text transition-colors cursor-pointer"
           >
             <Settings className="w-4 h-4 text-primary" />
@@ -147,7 +149,7 @@ export default function Dashboard() {
             active={counts.navbar?.active}
             icon={Menu}
             gradientClass="from-indigo-500 to-violet-500"
-            onClick={() => navigate('/admin/navbar')}
+            onClick={() => router.push('/admin/navbar')}
           />
           <StatCard
             title="Banners"
@@ -155,7 +157,7 @@ export default function Dashboard() {
             active={counts.banners?.active}
             icon={ImageIcon}
             gradientClass="from-sky-500 to-blue-600"
-            onClick={() => navigate('/admin/banners')}
+            onClick={() => router.push('/admin/banners')}
           />
           <StatCard
             title="Samaj Activities"
@@ -163,7 +165,7 @@ export default function Dashboard() {
             active={counts.activities?.active}
             icon={Sparkles}
             gradientClass="from-emerald-500 to-teal-600"
-            onClick={() => navigate('/admin/activities')}
+            onClick={() => router.push('/admin/activities')}
           />
           <StatCard
             title="News & Events"
@@ -171,7 +173,7 @@ export default function Dashboard() {
             active={counts.newsEvents?.active}
             icon={Newspaper}
             gradientClass="from-amber-500 to-orange-500"
-            onClick={() => navigate('/admin/news-events')}
+            onClick={() => router.push('/admin/news-events')}
           />
         </div>
       )}

@@ -1,6 +1,8 @@
 const legacyPermissionFor = (permission) => {
   const legacyMap = {
     'navbar.': 'navbar.manage',
+    'about-us.': 'about-us.manage',
+    'management.': 'management.manage',
     'banners.': 'banners.manage',
     'activities.': 'activities.manage',
     'news-events.': 'news-events.manage',

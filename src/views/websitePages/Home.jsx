@@ -1,5 +1,7 @@
+'use client'
+
 import React from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useWebData } from '../../components/webComponents/WebLayout'
 import Carousel from '../../components/webComponents/Carousel'
 import FeatureHighlights from '../../components/webComponents/FeatureHighlights'
 import ActivitiesSection from '../../components/webComponents/ActivitiesSection'
@@ -12,8 +14,9 @@ export default function Home() {
     siteConfig = {},
     banners = [],
     activities = [],
-    newsEvents = []
-  } = useOutletContext() || {}
+    newsEvents = [],
+    aboutUs = null
+  } = useWebData() || {}
 
   return (
     <div className="w-full">
@@ -25,7 +28,7 @@ export default function Home() {
 
       <ActivitiesSection activities={activities} siteConfig={siteConfig} />
 
-      <AboutTrustSection />
+      <AboutTrustSection aboutUs={aboutUs} siteConfig={siteConfig} />
 
       <NewsEventsSection newsEvents={newsEvents} siteConfig={siteConfig} />
 

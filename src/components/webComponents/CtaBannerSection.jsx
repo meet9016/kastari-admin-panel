@@ -1,5 +1,7 @@
+'use client'
+
 import React from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { Phone } from 'lucide-react'
 import { ctaBgImg } from '../../assets/kshatriya'
 
@@ -42,7 +44,7 @@ export default function CtaBannerSection({ siteConfig = {} }) {
                 </a>
               ) : (
                 <Link
-                  to={ctaLink}
+                  href={ctaLink}
                   className="ks-btn-main"
                 >
                   {siteConfig.cta_label || 'Book a Wadi'}
@@ -51,7 +53,7 @@ export default function CtaBannerSection({ siteConfig = {} }) {
               <div className="flex items-center gap-3 text-white">
                 <Phone className="w-6 h-6" />
                 <span className="text-[20px] font-semibold">
-                  {siteConfig.phone || '+91 261 2325686'}
+                  {' +91 2612325686 '}
                 </span>
               </div>
             </div>

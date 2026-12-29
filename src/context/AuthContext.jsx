@@ -1,3 +1,5 @@
+'use client'
+
 import React, { createContext, useState, useCallback, useEffect } from 'react'
 import { API_BASE, getCommunityFullName } from '../lib/api'
 import { AUTH_ENDPOINTS } from '../utils/endpoints'
@@ -51,11 +53,12 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null)
   const [loading, setLoading] = useState(true)
   const [webTheme, setWebTheme] = useState({
-    webLogo: localStorage.getItem('web_webLogo') || '',
-    name: localStorage.getItem('web_name') || ''
+    webLogo: '',
+    name: ''
   })
 
   const refreshTheme = useCallback(() => {
+    if (typeof window === 'undefined') return
     const rawFavicon = localStorage.getItem('web_favicon') || ''
     const webLogo = localStorage.getItem('web_webLogo') || ''
     const name = localStorage.getItem('web_name') || ''

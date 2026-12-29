@@ -1,5 +1,7 @@
+'use client'
+
 import React, { useContext, useState, useRef, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 import { LogOut, Sparkles, KeyRound, ChevronDown, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2, Menu, ExternalLink } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { getUserRoleLabel } from '../lib/roles'
@@ -10,7 +12,7 @@ import { toast } from '../lib/toast'
 
 export default function Header({ onToggleSidebar }) {
   const { logout, user } = useContext(AuthContext)
-  const navigate = useNavigate()
+  const router = useRouter()
   const roleLabel = user ? getUserRoleLabel(user) : ''
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
@@ -42,7 +44,7 @@ export default function Header({ onToggleSidebar }) {
 
     if (isConfirmed) {
       logout()
-      navigate('/login')
+      router.push('/login')
     }
   }
 

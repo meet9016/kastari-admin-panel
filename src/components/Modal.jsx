@@ -1,9 +1,11 @@
+'use client'
+
 import React from 'react'
 import ReactDOM from 'react-dom'
 import { X } from 'lucide-react'
 
 export default function Modal({ isOpen, title, children, onClose, maxWidth = 'max-w-4xl', zIndexClass = 'z-50' }) {
-  if (!isOpen) return null
+  if (!isOpen || typeof document === 'undefined') return null
 
   return ReactDOM.createPortal(
     <div className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 sm:p-6`}>

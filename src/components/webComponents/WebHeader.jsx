@@ -1,5 +1,8 @@
+'use client'
+
 import React, { useState, useRef, useEffect, useContext } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   MapPin, Clock, Facebook, Instagram, Twitter, Youtube, MessageCircle,
   Menu, X, ChevronDown, LogIn, LogOut, LayoutDashboard, CalendarCheck
@@ -16,7 +19,7 @@ const DEFAULT_NAVBAR = [
     id: 'default-about',
     label: 'About',
     link: '#',
-    sub_items: [{ label: 'About Kshatriya Samaj', link: '#about-trust' }]
+    sub_items: [{ label: 'About Kshatriya Samaj', link: '/about-us' }]
   },
   {
     id: 'default-management',
@@ -24,8 +27,8 @@ const DEFAULT_NAVBAR = [
     link: '#',
     sub_items: [
       { label: 'Shradhanjali', link: '#' },
-      { label: 'Trustee Mandal', link: '#' },
-      { label: 'Managing Committee', link: '#' },
+      { label: 'Trustee & EX-President', link: '/trustee-and-ex-president' },
+      { label: 'Managing Committee', link: '/managing-committee' },
       { label: 'Election Managing Committee', link: '#' }
     ]
   },
@@ -34,11 +37,11 @@ const DEFAULT_NAVBAR = [
     label: 'Activities',
     link: '#activities',
     sub_items: [
-      { label: 'Samuh Lagan', link: '#activities' },
-      { label: 'Digital Facility X-Ray Machine', link: '#activities' },
-      { label: 'Free Eye Camp', link: '#activities' },
+      { label: 'Samuh Lagan', link: '/samuh-lagan' },
+      { label: 'Digital Facility X-Ray Machine', link: '/digital-x-ray-machine' },
+      { label: 'Free Eye Camp', link: '/free-eye-checkup' },
       { label: 'Election of Managing Committee', link: '#activities' },
-      { label: 'Vidhyarthi Utkarsh Yojna', link: '#activities' },
+      { label: 'Vidhyarthi Utkarsh Yojna', link: '/vidhyarthi-utkarsh-yojna' },
       { label: 'Garden', link: '#activities' }
     ]
   },
@@ -52,7 +55,7 @@ const DEFAULT_NAVBAR = [
       { label: 'Photo Gallery', link: '#' }
     ]
   },
-  { id: 'default-contact', label: 'Contact', link: '#footer-contact', sub_items: [] }
+  { id: 'default-contact', label: 'Contact', link: '/contact-us', sub_items: [] }
 ]
 
 const renderNavLink = (item, className, onClick, children) => {
@@ -79,7 +82,7 @@ const renderNavLink = (item, className, onClick, children) => {
     )
   }
   return (
-    <Link to={href} className={className} onClick={onClick}>
+    <Link href={href} className={className} onClick={onClick}>
       {children}
     </Link>
   )
@@ -87,7 +90,7 @@ const renderNavLink = (item, className, onClick, children) => {
 
 export default function WebHeader({ siteConfig = {}, navbar = [] }) {
   const { user, token, logout } = useContext(AuthContext)
-  const navigate = useNavigate()
+  const router = useRouter()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [openMobileDropdown, setOpenMobileDropdown] = useState(null)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
@@ -105,7 +108,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
     setIsMobileMenuOpen(false)
     logout()
     toast.success('Logged out successfully')
-    navigate('/')
+    router.push('/')
   }
 
   useEffect(() => {
@@ -203,7 +206,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
       {/* Main Navigation */}
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between py-3 gap-4">
-          <Link to="/" className="flex items-center shrink-0">
+          <Link href="/" className="flex items-center shrink-0">
             <img
               src={logoSrc}
               alt={siteConfig.name || 'Shri Surat Kshatriya Samaj Trust'}
@@ -229,14 +232,16 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                   {hasSub && (
                     <div className="absolute left-0 top-full pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                       <div className="w-64 bg-white rounded-md shadow-xl border border-slate-100 py-2">
-                        {item.sub_items.map((sub, idx) =>
-                          renderNavLink(
-                            sub,
-                            'block px-5 py-2 text-[14px] font-medium text-[#363F4B] hover:bg-[#eaa68b] hover:text-white transition-colors',
-                            undefined,
-                            sub.label
-                          )
-                        )}
+                        {item.sub_items.map((sub, idx) => (
+                          <React.Fragment key={sub.id || `${sub.label}-${idx}`}>
+                            {renderNavLink(
+                              sub,
+                              'block px-5 py-2 text-[14px] font-medium text-[#363F4B] hover:bg-[#eaa68b] hover:text-white transition-colors',
+                              undefined,
+                              sub.label
+                            )}
+                          </React.Fragment>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -258,7 +263,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
               </a>
             ) : (
               <Link
-                to={ctaLink}
+                href={ctaLink}
                 className="hidden sm:inline-flex items-center justify-center rounded-[30px] px-6 py-2.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:!bg-[#363F4B]"
                 style={{ backgroundColor: buttonColor }}
               >
@@ -268,7 +273,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
 
             {!isAuthenticated ? (
               <Link
-                to="/login"
+                href="/login"
                 className="hidden sm:inline-flex items-center justify-center gap-1.5 rounded-[30px] border border-[#000046] px-5 py-2 text-[14px] font-semibold text-[#000046] hover:bg-[#000046] hover:text-white transition-colors duration-200"
               >
                 <LogIn className="w-4 h-4" />
@@ -301,7 +306,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                     </div>
 
                     <Link
-                      to="/book-wadi?tab=my-bookings"
+                      href="/book-wadi?tab=my-bookings"
                       onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
                     >
@@ -311,7 +316,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
 
                     {isAdmin && (
                       <Link
-                        to="/admin/dashboard"
+                        href="/admin/dashboard"
                         onClick={() => setIsUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
                       >
@@ -370,14 +375,16 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                   </div>
                   {hasSub && isOpen && (
                     <div className="pl-4 space-y-1 py-1 bg-slate-50/70">
-                      {item.sub_items.map((sub, idx) =>
-                        renderNavLink(
-                          sub,
-                          'block px-3 py-2 text-sm text-[#414b5a] hover:text-[#eaa68b]',
-                          () => setIsMobileMenuOpen(false),
-                          sub.label
-                        )
-                      )}
+                      {item.sub_items.map((sub, idx) => (
+                        <React.Fragment key={sub.id || `${sub.label}-${idx}`}>
+                          {renderNavLink(
+                            sub,
+                            'block px-3 py-2 text-sm text-[#414b5a] hover:text-[#eaa68b]',
+                            () => setIsMobileMenuOpen(false),
+                            sub.label
+                          )}
+                        </React.Fragment>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -397,7 +404,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                 </a>
               ) : (
                 <Link
-                  to={ctaLink}
+                  href={ctaLink}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="block w-full text-center rounded-[30px] px-6 py-2.5 text-[15px] font-semibold text-white"
                   style={{ backgroundColor: buttonColor }}
@@ -408,7 +415,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
 
               {!isAuthenticated ? (
                 <Link
-                  to="/login"
+                  href="/login"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="flex w-full items-center justify-center gap-2 rounded-[30px] border border-[#000046] px-6 py-2.5 text-[15px] font-semibold text-[#000046] hover:bg-[#000046] hover:text-white transition-colors"
                 >
@@ -428,7 +435,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                   </div>
                   <div className="flex items-center gap-2 pt-1">
                     <Link
-                      to="/book-wadi?tab=my-bookings"
+                      href="/book-wadi?tab=my-bookings"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="flex-1 text-center rounded-lg border border-slate-200 bg-white text-[#363F4B] py-2 text-xs font-semibold"
                     >
@@ -436,7 +443,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                     </Link>
                     {isAdmin && (
                       <Link
-                        to="/admin/dashboard"
+                        href="/admin/dashboard"
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex-1 text-center rounded-lg bg-[#000046] text-white py-2 text-xs font-semibold"
                       >

@@ -1,6 +1,8 @@
+'use client'
+
 import React, { useCallback, useEffect, useState } from 'react'
 import { Menu, Plus, Edit2, Trash2, ExternalLink, ListTree, Settings } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 import api from '../lib/api'
 import { NAVBAR_ENDPOINTS } from '../utils/endpoints'
 import { confirm } from '../lib/confirm'
@@ -23,7 +25,7 @@ const emptyForm = {
 }
 
 export default function NavbarManager() {
-  const navigate = useNavigate()
+  const router = useRouter()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -198,7 +200,7 @@ export default function NavbarManager() {
             type="button"
             variant="outline"
             icon={<Settings className="w-4 h-4" />}
-            onClick={() => navigate('/admin/settings')}
+            onClick={() => router.push('/admin/settings')}
           >
             Topbar &amp; CTA
           </Button>

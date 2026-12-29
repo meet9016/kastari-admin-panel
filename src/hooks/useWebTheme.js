@@ -1,3 +1,5 @@
++-'use client'
+
 import { useState, useEffect } from 'react'
 import { memberApi } from '../lib/api'
 
@@ -29,7 +31,7 @@ export const useWebTheme = () => {
 
       // Fetch theme from backend
       const response = await memberApi.get('/get_app_theme')
-      
+
       if (response.status === 200 && response.data?.data) {
         const themeData = response.data.data
 
@@ -62,7 +64,7 @@ export const useWebTheme = () => {
         'backgroundColor', 'borderColor', 'buttonColor', 'fontColor',
         'gradientEnd', 'gradientStart', 'primaryColor', 'secondaryColor', 'textColor'
       ]
-      
+
       colorKeys.forEach((key) => {
         const value = localStorage.getItem(`web_${key}`)
         if (value) cachedTheme[key] = value
@@ -95,6 +97,7 @@ export const useWebTheme = () => {
  * @returns {string} - hex color code
  */
 export const getWebThemeColor = (colorKey, fallback = '#000000') => {
+  if (typeof window === 'undefined') return fallback
   const stored = localStorage.getItem(`web_${colorKey}`)
   return stored || fallback
 }
@@ -105,6 +108,7 @@ export const getWebThemeColor = (colorKey, fallback = '#000000') => {
  */
 export const getAllWebThemeColors = () => {
   const theme = {}
+  if (typeof window === 'undefined') return theme
   const colorKeys = [
     'backgroundColor', 'borderColor', 'buttonColor', 'fontColor',
     'gradientEnd', 'gradientStart', 'primaryColor', 'secondaryColor', 'textColor'

@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useCallback, useEffect, useState } from 'react'
 import { Sparkles, Plus, Edit2, Trash2, ImageOff } from 'lucide-react'
 import api, { assetUrl } from '../lib/api'

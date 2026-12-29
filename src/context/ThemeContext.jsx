@@ -1,47 +1,54 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import chroma from 'chroma-js';
+'use client'
 
-const ThemeContext = createContext();
+import React, { createContext, useContext, useState, useEffect } from 'react'
+import chroma from 'chroma-js'
 
-export const useTheme = () => useContext(ThemeContext);
+const ThemeContext = createContext()
+
+export const useTheme = () => useContext(ThemeContext)
 
 export const ThemeProvider = ({ children }) => {
-  const [primaryColor, setPrimaryColor] = useState(() => {
-    return localStorage.getItem('theme-primary-color') || '#4338ca'; // Default primary
-  });
+  const [primaryColor, setPrimaryColor] = useState('#4338ca')
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
-    if (!primaryColor) return;
+    const stored = localStorage.getItem('theme-primary-color')
+    if (stored) {
+      setPrimaryColor(stored)
+    }
+    setHydrated(true)
+  }, [])
 
-    localStorage.setItem('theme-primary-color', primaryColor);
-    
-    // Generate color palette based on the primary color
-    const baseColor = chroma(primaryColor);
-    
-    const colors = {
-      '--color-primary': baseColor.hex(),
-      '--color-primary-hover': baseColor.darken(0.5).hex(),
-      '--color-primary-active': baseColor.darken(1).hex(),
-      '--color-primary-light': baseColor.brighten(1).hex(),
-      '--color-primary-lighter': baseColor.brighten(2).hex(),
-      '--color-primary-dark': baseColor.darken(1.5).hex(),
-      '--color-primary-bg': chroma.mix('#ffffff', baseColor, 0.12).hex(),
-      '--color-primary-glow': baseColor.alpha(0.2).css(),
-      '--color-primary-border': baseColor.alpha(0.3).css(),
-    };
+  useEffect(() => {
+    if (!primaryColor || !hydrated) return
 
-    // Apply variables to root
-    const root = document.documentElement;
-    Object.entries(colors).forEach(([key, value]) => {
-      root.style.setProperty(key, value);
-    });
-    
-  }, [primaryColor]);
+    localStorage.setItem('theme-primary-color', primaryColor)
+
+    try {
+      const baseColor = chroma(primaryColor)
+
+      const colors = {
+        '--color-primary': baseColor.hex(),
+        '--color-primary-hover': baseColor.darken(0.5).hex(),
+        '--color-primary-active': baseColor.darken(1).hex(),
+        '--color-primary-light': baseColor.brighten(1).hex(),
+        '--color-primary-lighter': baseColor.brighten(2).hex(),
+        '--color-primary-dark': baseColor.darken(1.5).hex(),
+        '--color-primary-bg': chroma.mix('#ffffff', baseColor, 0.12).hex(),
+        '--color-primary-glow': baseColor.alpha(0.2).css(),
+        '--color-primary-border': baseColor.alpha(0.3).css(),
+      }
+
+      const root = document.documentElement
+      Object.entries(colors).forEach(([key, value]) => {
+        root.style.setProperty(key, value)
+      })
+    } catch (_) {}
+  }, [primaryColor, hydrated])
 
   return (
     <ThemeContext.Provider value={{ primaryColor, setPrimaryColor }}>
       {children}
     </ThemeContext.Provider>
-  );
-};
-
+  )
+}

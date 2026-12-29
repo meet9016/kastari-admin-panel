@@ -1,15 +1,17 @@
+'use client'
+
 import React from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { usePathname } from 'next/navigation'
 import Sidebar from './Sidebar'
 import Header from './Header'
 
-export default function Layout() {
-  const location = useLocation()
+export default function Layout({ children }) {
+  const pathname = usePathname()
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false)
 
   React.useEffect(() => {
     setIsSidebarOpen(false)
-  }, [location.pathname, location.search])
+  }, [pathname])
 
   return (
     <div className="h-screen flex bg-background text-text overflow-hidden font-sans">
@@ -31,7 +33,7 @@ export default function Layout() {
 
         <main className="flex-1 flex flex-col animate-fade-in overflow-y-auto">
           <div className="flex-1 max-w-full w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-8 space-y-4 sm:space-y-6">
-            <Outlet />
+            {children}
           </div>
         </main>
       </div>

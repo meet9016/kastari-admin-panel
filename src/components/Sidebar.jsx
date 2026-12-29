@@ -1,48 +1,46 @@
+'use client'
+
 import React, { useContext, useEffect, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { AuthContext } from '../context/AuthContext'
 import { coreNavigation } from '../config/navigation'
 import { hasPermission } from '../lib/permissions'
 import { getCommunityFullName, assetUrl } from '../lib/api'
 
 const LinkItem = ({ to, icon: Icon, label, end, onClick }) => {
-  const location = useLocation()
+  const pathname = usePathname() || ''
   const isDashboardActive =
     (to === '/admin' || to === '/admin/dashboard') &&
-    (location.pathname === '/admin' ||
-      location.pathname === '/admin/' ||
-      location.pathname === '/admin/dashboard' ||
-      location.pathname === '/admin/dashboard/')
+    (pathname === '/admin' ||
+      pathname === '/admin/' ||
+      pathname === '/admin/dashboard' ||
+      pathname === '/admin/dashboard/')
+
+  const isExactOrChild = end
+    ? pathname === to
+    : pathname === to || pathname.startsWith(`${to}/`)
+
+  const active = isExactOrChild || isDashboardActive
 
   return (
-    <NavLink
-      to={to}
-      end={end}
+    <Link
+      href={to}
       onClick={onClick}
-      className={({ isActive }) => {
-        const active = isActive || isDashboardActive
-        return `group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 ${
-          active
-            ? 'text-white font-bold shadow-md border-transparent bg-primary'
-            : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
-        }`
-      }}
+      className={`group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 ${
+        active
+          ? 'text-white font-bold shadow-md border-transparent bg-primary'
+          : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
+      }`}
     >
-      {({ isActive }) => {
-        const active = isActive || isDashboardActive
-        return (
-          <>
-            <Icon
-              className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                active ? 'text-white font-bold stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
-              }`}
-            />
-            <span className="truncate tracking-tight">{label}</span>
-            {active ? <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-white shadow-sm"></span> : null}
-          </>
-        )
-      }}
-    </NavLink>
+      <Icon
+        className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+          active ? 'text-white font-bold stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
+        }`}
+      />
+      <span className="truncate tracking-tight">{label}</span>
+      {active ? <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-white shadow-sm"></span> : null}
+    </Link>
   )
 }
 

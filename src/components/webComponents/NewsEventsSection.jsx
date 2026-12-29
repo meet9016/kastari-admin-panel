@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useState } from 'react'
 import { ChevronRight, Calendar, MapPin, X } from 'lucide-react'
 import { assetUrl } from '../../lib/api'
