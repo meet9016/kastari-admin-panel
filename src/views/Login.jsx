@@ -58,17 +58,15 @@ function InputField({
         {label} <span className="text-rose-500">*</span>
       </label>
       <div
-        className={`relative flex items-center rounded-xl border transition-all duration-200 ${
-          error
-            ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
-            : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
-        }`}
+        className={`relative flex items-center rounded-xl border transition-all duration-200 ${error
+          ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
+          : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
+          }`}
       >
         {Icon && (
           <Icon
-            className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${
-              error ? 'text-rose-400' : 'text-slate-400'
-            }`}
+            className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${error ? 'text-rose-400' : 'text-slate-400'
+              }`}
           />
         )}
         <input
@@ -83,9 +81,8 @@ function InputField({
           disabled={disabled}
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}
-          className={`w-full bg-transparent py-2 pr-3 text-sm text-slate-800 placeholder-slate-400 outline-none disabled:opacity-60 ${
-            Icon ? 'pl-9' : 'pl-3'
-          }`}
+          className={`w-full bg-transparent py-2 pr-3 text-sm text-slate-800 placeholder-slate-400 outline-none disabled:opacity-60 ${Icon ? 'pl-9' : 'pl-3'
+            }`}
         />
       </div>
       <FieldError message={error} />
@@ -115,16 +112,14 @@ function PasswordField({
         {label} <span className="text-rose-500">*</span>
       </label>
       <div
-        className={`relative flex items-center rounded-xl border transition-all duration-200 ${
-          error
-            ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
-            : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
-        }`}
+        className={`relative flex items-center rounded-xl border transition-all duration-200 ${error
+          ? 'border-rose-400 bg-rose-50/40 focus-within:border-rose-500 focus-within:ring-4 focus-within:ring-rose-500/10'
+          : 'border-slate-200 bg-white hover:border-slate-300 focus-within:border-[#363F4B] focus-within:ring-4 focus-within:ring-slate-900/5'
+          }`}
       >
         <Lock
-          className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${
-            error ? 'text-rose-400' : 'text-slate-400'
-          }`}
+          className={`w-4 h-4 absolute left-3.5 pointer-events-none shrink-0 transition-colors ${error ? 'text-rose-400' : 'text-slate-400'
+            }`}
         />
         <input
           id={name}
@@ -235,7 +230,7 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
           webLogo: serverLogo || cachedLogo,
           name: serverName
         })
-      } catch (_) {}
+      } catch (_) { }
     }
 
     loadWebTheme()
@@ -497,12 +492,12 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
     adminOnly
       ? 'Admin Portal Sign In'
       : mode === 'register'
-      ? 'Create your account'
-      : mode === 'forgot'
-      ? 'Reset your password'
-      : mode === 'pending'
-      ? 'Approval pending'
-      : 'Sign in to your account'
+        ? 'Create your account'
+        : mode === 'forgot'
+          ? 'Reset your password'
+          : mode === 'pending'
+            ? 'Approval pending'
+            : 'Sign in to your account'
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center px-4 py-5 font-sans">
@@ -563,22 +558,20 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                    mode === 'login'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${mode === 'login'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   Login
                 </button>
                 <button
                   type="button"
                   onClick={() => switchMode('register')}
-                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                    mode === 'register'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${mode === 'register'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   Register
                 </button>
