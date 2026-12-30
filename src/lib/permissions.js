@@ -15,16 +15,18 @@ const legacyPermissionFor = (permission) => {
 export const hasPermission = (user, permission) => {
   if (!permission) return true
 
-  if (
+  const hasAssignedRole = Boolean(user?.role_id)
+  const isFullAdmin =
     user?.role === 'superadmin' ||
-    user?.role === 'admin' ||
     user?.is_super_admin === true ||
-    user?.committee_role === 'President' ||
-    user?.committee_role === 'Admin' ||
-    user?.role_name?.toLowerCase() === 'admin' ||
-    user?.role_name?.toLowerCase() === 'super admin' ||
-    (user?.is_committee === true && !user?.role_id)
-  ) {
+    (!hasAssignedRole && (
+      user?.role === 'admin' ||
+      user?.committee_role === 'President' ||
+      user?.committee_role === 'Admin' ||
+      user?.is_committee === true
+    ))
+
+  if (isFullAdmin) {
     return true
   }
 

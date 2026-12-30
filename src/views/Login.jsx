@@ -13,7 +13,8 @@ import {
   User,
   Phone,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  Clock
 } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { toast } from '../lib/toast'
@@ -189,6 +190,7 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
 
   const [fieldErrors, setFieldErrors] = useState({})
   const [serverError, setServerError] = useState('')
+  const [pendingApprovalInfo, setPendingApprovalInfo] = useState(null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -375,6 +377,14 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
       toast.success('Login successful')
       handlePostAuthRedirect(loggedInUser)
     } catch (err) {
+      if (err.pendingApproval) {
+        setPendingApprovalInfo({
+          email: loginEmail.trim(),
+          message: err.message || 'Your registration request has been sent. Please wait for admin approval.'
+        })
+        setMode('pending')
+        return
+      }
       const msg = err.message || 'Invalid email or password.'
       setServerError(msg)
       toast.error(msg)
@@ -403,15 +413,29 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
     setServerError('')
     setLoading(true)
     try {
-      const { user: registeredUser } = await register({
+      const result = await register({
         full_name: fullName.trim(),
         email: registerEmail.trim(),
         mobile_number: mobileNumber.replace(/\s+/g, '').trim(),
         password: registerPassword,
         confirm_password: confirmPassword
       })
+      if (result?.pending_approval) {
+        setPendingApprovalInfo({
+          email: registerEmail.trim(),
+          message: result.message || 'Your registration request has been sent. Please wait for admin approval.'
+        })
+        setFullName('')
+        setRegisterEmail('')
+        setMobileNumber('')
+        setRegisterPassword('')
+        setConfirmPassword('')
+        setMode('pending')
+        toast.success('Registration request sent! Please wait for admin approval.')
+        return
+      }
       toast.success('Registration successful!')
-      handlePostAuthRedirect(registeredUser)
+      handlePostAuthRedirect(result.user)
     } catch (err) {
       const msg = err.message || 'Registration failed. Please try again.'
       setServerError(msg)
@@ -476,6 +500,8 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
       ? 'Create your account'
       : mode === 'forgot'
       ? 'Reset your password'
+      : mode === 'pending'
+      ? 'Approval pending'
       : 'Sign in to your account'
 
   return (
@@ -532,7 +558,7 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
             )}
 
             {/* Mode Switcher */}
-            {mode !== 'forgot' && !adminOnly && (
+            {mode !== 'forgot' && mode !== 'pending' && !adminOnly && (
               <div className="bg-slate-100 p-1 rounded-xl grid grid-cols-2 mb-4">
                 <button
                   type="button"
@@ -870,6 +896,41 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
                   </button>
                 </p>
               </form>
+            )}
+
+            {/* Pending Admin Approval Screen */}
+            {mode === 'pending' && (
+              <div className="text-center space-y-4 py-2">
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                  <Clock className="w-7 h-7" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Request Sent — Waiting for Approval
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Tamari registration request send kareli che. Kripya admin approve kare tya sudhi wait karo.
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {pendingApprovalInfo?.message || 'Your registration request has been sent. Please wait for admin approval.'}
+                  </p>
+                  {pendingApprovalInfo?.email && (
+                    <p className="text-xs font-semibold text-slate-700 pt-1">
+                      Account: {pendingApprovalInfo.email}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingApprovalInfo(null)
+                    switchMode('login')
+                  }}
+                  className="w-full bg-[#363F4B] hover:bg-[#252c35] active:scale-[0.99] text-white py-2.5 px-4 rounded-xl font-semibold text-sm shadow-xs transition-all duration-200 cursor-pointer"
+                >
+                  Back to Login
+                </button>
+              </div>
             )}
           </div>
         </div>

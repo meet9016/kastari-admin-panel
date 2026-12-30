@@ -86,6 +86,91 @@ export const PUBLIC_ENDPOINTS = {
   ACTIVITY_PAGE: (slug) => `/public/activity-pages/${slug}`
 }
 
+export const MEMBER_ENDPOINTS = {
+  GET_LIST: '/members',
+  GET_BY_ID: (id) => `/members/${id}`,
+  CREATE: '/members',
+  UPDATE: (id) => `/members/${id}`,
+  UPDATE_REG_STATUS: (id) => `/members/${id}/registration-status`,
+  TOGGLE_STATUS: (id) => `/members/${id}/status`,
+  DELETE: (id) => `/members/${id}`,
+  FAMILIES: '/members/families'
+}
+
+export const MATRIMONIAL_ENDPOINTS = {
+  GET_LIST: '/matrimonial',
+  CREATE: '/matrimonial',
+  UPDATE: (id) => `/matrimonial/${id}`,
+  APPROVAL: (id) => `/matrimonial/${id}/approval`,
+  DELETE: (id) => `/matrimonial/${id}`
+}
+
+export const BUSINESS_ENDPOINTS = {
+  GET_LIST: '/businesses',
+  CREATE: '/businesses',
+  UPDATE: (id) => `/businesses/${id}`,
+  APPROVAL: (id) => `/businesses/${id}/approval`,
+  DELETE: (id) => `/businesses/${id}`
+}
+
+export const JOB_ENDPOINTS = {
+  GET_LIST: '/jobs',
+  CREATE: '/jobs',
+  UPDATE: (id) => `/jobs/${id}`,
+  APPROVAL: (id) => `/jobs/${id}/approval`,
+  DELETE: (id) => `/jobs/${id}`
+}
+
+export const DONOR_ENDPOINTS = {
+  GET_LIST: '/donors',
+  CREATE: '/donors',
+  UPDATE: (id) => `/donors/${id}`,
+  DELETE: (id) => `/donors/${id}`
+}
+
+export const COMMUNITY_REQUEST_ENDPOINTS = {
+  GET_LIST: '/community-requests',
+  CREATE: '/community-requests',
+  UPDATE: (id) => `/community-requests/${id}`,
+  UPDATE_STATUS: (id) => `/community-requests/${id}/status`,
+  DELETE: (id) => `/community-requests/${id}`
+}
+
+export const NOTIFICATION_ENDPOINTS = {
+  GET_LIST: '/notifications',
+  SEND: '/notifications',
+  DELETE: (id) => `/notifications/${id}`
+}
+
+export const REPORT_ENDPOINTS = {
+  SUMMARY: '/reports/summary',
+  EXPORT: (type) => `/reports/export/${type}`
+}
+
+export const ROLE_ENDPOINTS = {
+  PERMISSIONS: '/roles/permissions',
+  GET_LIST: '/roles',
+  CREATE: '/roles',
+  UPDATE: (id) => `/roles/${id}`,
+  DELETE: (id) => `/roles/${id}`,
+  ADMIN_USERS: '/roles/admin-users',
+  CREATE_ADMIN: '/register_admin',
+  UPDATE_ADMIN: (id) => `/roles/admin-users/${id}`,
+  DELETE_ADMIN: (id) => `/roles/admin-users/${id}`,
+  GET_APP_SETTINGS: '/roles/app-settings',
+  UPDATE_APP_SETTINGS: '/roles/app-settings'
+}
+
+export const MASTER_ENDPOINTS = {
+  LOCATIONS: '/master/locations',
+  COUNTRIES: '/master/countries',
+  COUNTRY_BY_ID: (id) => `/master/countries/${id}`,
+  STATES: '/master/states',
+  STATE_BY_ID: (id) => `/master/states/${id}`,
+  CITIES: '/master/cities',
+  CITY_BY_ID: (id) => `/master/cities/${id}`
+}
+
 export default {
   AUTH: AUTH_ENDPOINTS,
   NAVBAR: NAVBAR_ENDPOINTS,
@@ -98,5 +183,15 @@ export default {
   NEWS_EVENT: NEWS_EVENT_ENDPOINTS,
   THEME: THEME_ENDPOINTS,
   BOOKING: BOOKING_ENDPOINTS,
-  PUBLIC: PUBLIC_ENDPOINTS
+  PUBLIC: PUBLIC_ENDPOINTS,
+  MEMBERS: MEMBER_ENDPOINTS,
+  MATRIMONIAL: MATRIMONIAL_ENDPOINTS,
+  BUSINESSES: BUSINESS_ENDPOINTS,
+  JOBS: JOB_ENDPOINTS,
+  DONORS: DONOR_ENDPOINTS,
+  COMMUNITY_REQUESTS: COMMUNITY_REQUEST_ENDPOINTS,
+  NOTIFICATIONS: NOTIFICATION_ENDPOINTS,
+  REPORTS: REPORT_ENDPOINTS,
+  ROLES: ROLE_ENDPOINTS,
+  MASTER: MASTER_ENDPOINTS
 }

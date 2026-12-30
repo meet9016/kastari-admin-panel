@@ -115,12 +115,33 @@ export function AuthProvider({ children }) {
       setLoading(false)
     }
 
+    const handleFocus = async () => {
+      const currentToken = localStorage.getItem('auth_token')
+      if (!currentToken) return
+      try {
+        const res = await fetch(`${API_BASE}/api${AUTH_ENDPOINTS.ME}`, {
+          headers: { Authorization: `Bearer ${currentToken}` }
+        })
+        if (res.status === 401) {
+          localStorage.removeItem('auth_token')
+          localStorage.removeItem('auth_user')
+          setToken(null)
+          setUser(null)
+          if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/admin/login')) {
+            window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login'
+          }
+        }
+      } catch (_) {}
+    }
+
     init()
     window.addEventListener('storage', refreshTheme)
     window.addEventListener('web-theme-updated', refreshTheme)
+    window.addEventListener('focus', handleFocus)
     return () => {
       window.removeEventListener('storage', refreshTheme)
       window.removeEventListener('web-theme-updated', refreshTheme)
+      window.removeEventListener('focus', handleFocus)
     }
   }, [refreshTheme])
 
@@ -149,7 +170,10 @@ export function AuthProvider({ children }) {
 
     const json = await res.json().catch(() => ({}))
     if (!res.ok) {
-      throw new Error(json.message || 'Login failed')
+      const err = new Error(json.message || 'Login failed')
+      err.pendingApproval = Boolean(json.data?.pending_approval)
+      err.registrationStatus = json.data?.registration_status || ''
+      throw err
     }
 
     return persistAuthSession(json.data || json)
@@ -167,7 +191,17 @@ export function AuthProvider({ children }) {
       throw new Error(json.message || 'Registration failed')
     }
 
-    return persistAuthSession(json.data || json)
+    const payload = json.data || json
+    if (payload?.pending_approval || !payload?.token) {
+      return {
+        pending_approval: true,
+        registration_status: payload?.registration_status || 'pending_review',
+        message: json.message || 'Your registration request has been sent. Please wait for admin approval.',
+        user: payload?.user || null
+      }
+    }
+
+    return persistAuthSession(payload)
   }, [persistAuthSession])
 
   const forgotPassword = useCallback(async ({ email, mobile_number, new_password, confirm_password }) => {

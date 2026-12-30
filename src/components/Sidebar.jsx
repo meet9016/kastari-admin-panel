@@ -3,38 +3,58 @@
 import React, { useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { coreNavigation } from '../config/navigation'
 import { hasPermission } from '../lib/permissions'
 import { getCommunityFullName, assetUrl } from '../lib/api'
 
-const LinkItem = ({ to, icon: Icon, label, end, onClick }) => {
-  const pathname = usePathname() || ''
+const isRouteMatch = (pathname, currentSearch, to, end) => {
+  const [toPath, toQuery] = String(to || '').split('?')
   const isDashboardActive =
-    (to === '/admin' || to === '/admin/dashboard') &&
+    (toPath === '/admin' || toPath === '/admin/dashboard') &&
     (pathname === '/admin' ||
       pathname === '/admin/' ||
       pathname === '/admin/dashboard' ||
       pathname === '/admin/dashboard/')
 
-  const isExactOrChild = end
-    ? pathname === to
-    : pathname === to || pathname.startsWith(`${to}/`)
+  if (isDashboardActive) return true
 
-  const active = isExactOrChild || isDashboardActive
+  if (toQuery) {
+    if (pathname !== toPath) return false
+    const targetParams = new URLSearchParams(toQuery)
+    const activeParams = new URLSearchParams(currentSearch || '')
+    const targetTab = targetParams.get('tab')
+    const activeTab = activeParams.get('tab') || (toPath === '/admin/master' ? 'countries' : '')
+    return targetTab ? activeTab === targetTab : false
+  }
+
+  return end ? pathname === toPath : pathname === toPath || pathname.startsWith(`${toPath}/`)
+}
+
+const LinkItem = ({ to, icon: Icon, label, end, onClick, nested = false, currentSearch = '' }) => {
+  const pathname = usePathname() || ''
+  const active = isRouteMatch(pathname, currentSearch, to, end)
 
   return (
     <Link
       href={to}
-      onClick={onClick}
-      className={`group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 ${
+      onClick={() => {
+        if (to.includes('?tab=') && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('sidebar-query-changed', { detail: `?${to.split('?')[1]}` }))
+        }
+        if (onClick) onClick()
+      }}
+      className={`group flex w-full items-center gap-3 rounded-xl border transition-all duration-200 ${
+        nested ? 'min-h-9 px-3 py-2 text-[13px]' : 'min-h-10 px-3.5 py-2.5 text-[13.5px]'
+      } ${
         active
           ? 'text-white font-bold shadow-md border-transparent bg-primary'
           : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
       }`}
     >
       <Icon
-        className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+        className={`${nested ? 'h-4 w-4' : 'h-4.5 w-4.5'} shrink-0 transition-transform duration-200 group-hover:scale-110 ${
           active ? 'text-white font-bold stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
         }`}
       />
@@ -44,11 +64,83 @@ const LinkItem = ({ to, icon: Icon, label, end, onClick }) => {
   )
 }
 
+const GroupItem = ({ item, onLinkClick, currentSearch = '' }) => {
+  const pathname = usePathname() || ''
+  const hasActiveChild = item.children.some((child) => isRouteMatch(pathname, currentSearch, child.to, child.end))
+  const [open, setOpen] = useState(hasActiveChild)
+
+  useEffect(() => {
+    if (hasActiveChild) setOpen(true)
+  }, [hasActiveChild])
+
+  const Icon = item.icon
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className={`group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 cursor-pointer ${
+          hasActiveChild
+            ? 'border-primary/25 bg-primary/10 text-primary font-bold'
+            : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
+        }`}
+      >
+        <Icon
+          className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+            hasActiveChild ? 'text-primary stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
+          }`}
+        />
+        <span className="truncate tracking-tight">{item.label}</span>
+        {open ? (
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-75" />
+        ) : (
+          <ChevronRight className="ml-auto h-4 w-4 shrink-0 opacity-75" />
+        )}
+      </button>
+
+      {open && (
+        <div className="ml-3 pl-2.5 border-l border-border/80 space-y-1">
+          {item.children.map((child) => (
+            <LinkItem key={child.to} {...child} nested currentSearch={currentSearch} onClick={onLinkClick} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Sidebar({ isOpen, onClose }) {
   const { user } = useContext(AuthContext)
+  const pathname = usePathname() || ''
+  const [currentSearch, setCurrentSearch] = useState('')
   const [webTheme, setWebTheme] = useState({ webLogo: '', name: '' })
 
-  const visibleNavigation = coreNavigation.filter((item) => hasPermission(user, item.permission))
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    setCurrentSearch(window.location.search || '')
+    const handleQuery = (e) => {
+      setCurrentSearch(e?.detail || window.location.search || '')
+    }
+    window.addEventListener('sidebar-query-changed', handleQuery)
+    window.addEventListener('popstate', handleQuery)
+    return () => {
+      window.removeEventListener('sidebar-query-changed', handleQuery)
+      window.removeEventListener('popstate', handleQuery)
+    }
+  }, [pathname])
+
+  const visibleNavigation = coreNavigation.reduce((acc, item) => {
+    if (Array.isArray(item.children)) {
+      const allowedChildren = item.children.filter((child) => hasPermission(user, child.permission))
+      if (allowedChildren.length > 0) {
+        acc.push({ ...item, children: allowedChildren })
+      }
+    } else if (hasPermission(user, item.permission)) {
+      acc.push(item)
+    }
+    return acc
+  }, [])
 
   useEffect(() => {
     const loadWebTheme = () => {
@@ -110,9 +202,13 @@ export default function Sidebar({ isOpen, onClose }) {
       </div>
 
       <nav className="flex-1 space-y-1.5 overflow-y-auto px-1">
-        {visibleNavigation.map((item) => (
-          <LinkItem key={item.to} {...item} onClick={handleLinkClick} />
-        ))}
+        {visibleNavigation.map((item) =>
+          Array.isArray(item.children) ? (
+            <GroupItem key={item.key || item.label} item={item} currentSearch={currentSearch} onLinkClick={handleLinkClick} />
+          ) : (
+            <LinkItem key={item.to} {...item} currentSearch={currentSearch} onClick={handleLinkClick} />
+          )
+        )}
       </nav>
 
       <div className="mt-5 flex shrink-0 items-center justify-center p-3 border-t border-border/50">
