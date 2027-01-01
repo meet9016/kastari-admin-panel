@@ -490,7 +490,10 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
     }
   }
 
-  const titleName = webTheme.name || 'Shri Surat Kshatriya Samaj Trust'
+  const rawTitleName = (webTheme.name || '').trim()
+  const titleName = !rawTitleName || /chovatiya/i.test(rawTitleName)
+    ? 'Shri Surat Kshatriya Samaj Trust'
+    : rawTitleName
   const logoSrc = webTheme.webLogo ? assetUrl(webTheme.webLogo) : logoImg
 
   const subtitleText =
@@ -528,14 +531,14 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
               <img
                 src={logoSrc}
                 alt={titleName}
-                className="w-12 h-12 sm:w-14 sm:h-14 object-contain mb-2"
+                className="h-16 sm:h-20 w-auto max-w-[260px] object-contain mb-3"
               />
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              {/* <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 {titleName}
               </h1>
               <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
                 {subtitleText}
-              </p>
+              </p> */}
             </div>
 
             {/* Non-admin notice when visiting /admin/login */}
