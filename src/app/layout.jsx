@@ -3,7 +3,10 @@ import AppProviders from '../components/AppProviders'
 
 export const metadata = {
   title: 'Shri Surat Kshatriya Samaj Trust',
-  description: 'Shri Surat Kshatriya Samaj Trust - Community Portal & Admin Panel'
+  description: 'Shri Surat Kshatriya Samaj Trust - Community Portal & Admin Panel',
+  icons: {
+    icon: '/kshatriya/images/logo/favicon.png'
+  }
 }
 
 export default function RootLayout({ children }) {

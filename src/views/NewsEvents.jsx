@@ -16,6 +16,7 @@ import FilterPopover from '../components/common/FilterPopover'
 import Select from '../components/common/Select'
 import DateTimePicker from '../components/common/DateTimePicker'
 import FileDropzone from '../components/common/FileDropzone'
+import Tooltip from '../components/common/Tooltip'
 import useDebounce from '../hooks/useDebounce'
 
 const toDateTimeLocal = (value) => {
@@ -32,7 +33,6 @@ const emptyForm = {
   date: toDateTimeLocal(new Date()),
   location: '',
   description: '',
-  link: '',
   order: 0,
   status: 1,
   image: null,
@@ -54,6 +54,7 @@ export default function NewsEvents() {
   const [existingImage, setExistingImage] = useState('')
   const [formData, setFormData] = useState(emptyForm)
   const [fieldErrors, setFieldErrors] = useState({})
+  const [selectedIds, setSelectedIds] = useState([])
 
   const fetchNewsEvents = useCallback(async () => {
     try {
@@ -95,7 +96,6 @@ export default function NewsEvents() {
       date: toDateTimeLocal(row.date || row.createdAt || new Date()),
       location: row.location || '',
       description: row.description || '',
-      link: row.link || '',
       order: Number(row.order ?? 0),
       status: Number(row.status ?? 1),
       image: null,
@@ -112,8 +112,22 @@ export default function NewsEvents() {
     try {
       await api.delete(NEWS_EVENT_ENDPOINTS.DELETE(id))
       toast.success('Item deleted')
+      setSelectedIds((prev) => prev.filter((item) => item !== String(id)))
       fetchNewsEvents()
     } catch (_) {}
+  }
+
+  const handleBulkDelete = async (ids = []) => {
+    if (!ids.length) return
+    if (!await confirm(`Delete ${ids.length} selected item(s)?`)) return
+    try {
+      await Promise.all(ids.map((id) => api.delete(NEWS_EVENT_ENDPOINTS.DELETE(id))))
+      toast.success(`${ids.length} item(s) deleted`)
+      setSelectedIds([])
+      fetchNewsEvents()
+    } catch (_) {
+      fetchNewsEvents()
+    }
   }
 
   const handleToggleStatus = async (row) => {
@@ -144,7 +158,6 @@ export default function NewsEvents() {
       if (formData.date) payload.append('date', formData.date)
       payload.append('location', formData.location.trim())
       payload.append('description', formData.description.trim())
-      payload.append('link', formData.link.trim())
       payload.append('order', String(Number(formData.order || 0)))
       payload.append('status', String(Number(formData.status ?? 1)))
       if (formData.image instanceof File) {
@@ -255,7 +268,11 @@ export default function NewsEvents() {
             render: (row) => (
               <div className="max-w-md">
                 <div className="font-semibold text-text">{row.title}</div>
-                {row.description && <div className="text-xs text-text-secondary line-clamp-1">{row.description}</div>}
+                {row.description && (
+                  <Tooltip content={row.description}>
+                    <div className="text-xs text-text-secondary line-clamp-1">{row.description}</div>
+                  </Tooltip>
+                )}
               </div>
             )
           },
@@ -315,6 +332,10 @@ export default function NewsEvents() {
         data={rows}
         keyField="id"
         loading={loading}
+        selectable
+        selectedRows={selectedIds}
+        onSelectionChange={setSelectedIds}
+        onBulkDelete={handleBulkDelete}
         emptyState={{
           icon: Newspaper,
           title: 'No News & Events Found',
@@ -363,19 +384,12 @@ export default function NewsEvents() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
             <Input
               label="Location (Optional)"
               placeholder="e.g. Singapuri Wadi, Surat"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              disabled={saving}
-            />
-            <Input
-              label="Article Link (Optional)"
-              placeholder="e.g. /news/annual-event or #"
-              value={formData.link}
-              onChange={(e) => setFormData({ ...formData, link: e.target.value })}
               disabled={saving}
             />
             <Switch

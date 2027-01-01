@@ -12,6 +12,7 @@ import Loader from '../components/common/Loader'
 import { toast } from '../lib/toast'
 import { confirm } from '../lib/confirm'
 import { compressImage } from '../lib/imageCompressor'
+import { faviconImg, logoImg } from '../assets/kshatriya'
 
 const DEFAULT_COLORS = {
   primaryColor: '#eaa68b',
@@ -64,9 +65,11 @@ const persistWebThemeToLocalStorage = (theme) => {
   })
 }
 
-const ImageUploadField = ({ label, icon: Icon, value, onChange, onDelete, accept = 'image/*', hint }) => {
+const ImageUploadField = ({ label, icon: Icon, value, fallbackPreview, onChange, onDelete, accept = 'image/*', hint }) => {
   const inputRef = useRef()
-  const preview = value ? (typeof value === 'string' ? assetUrl(value) : URL.createObjectURL(value)) : null
+  const preview = value
+    ? (typeof value === 'string' ? assetUrl(value) : URL.createObjectURL(value))
+    : (fallbackPreview || null)
 
   return (
     <div className="flex flex-col gap-2">
@@ -81,13 +84,15 @@ const ImageUploadField = ({ label, icon: Icon, value, onChange, onDelete, accept
         {preview ? (
           <>
             <img src={preview} alt={label} className="max-h-20 max-w-full object-contain p-2" />
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onDelete() }}
-              className="absolute top-1.5 right-1.5 bg-error text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow"
-            >
-              <X className="w-3 h-3" />
-            </button>
+            {value && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onDelete() }}
+                className="absolute top-1.5 right-1.5 bg-error text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </>
         ) : (
           <div className="flex flex-col items-center gap-1 py-4 text-text-secondary">
@@ -284,6 +289,7 @@ export default function SettingsPage() {
                   label="Website Navbar Logo"
                   icon={Globe}
                   value={logoFiles.webLogo || config.webLogo}
+                  fallbackPreview={logoImg}
                   onChange={(f) => handleLogoChange('webLogo', f)}
                   onDelete={() => handleLogoDelete('webLogo')}
                   hint="Header/navbar logo"
@@ -292,6 +298,7 @@ export default function SettingsPage() {
                   label="Favicon"
                   icon={Star}
                   value={logoFiles.favicon || config.favicon}
+                  fallbackPreview={faviconImg}
                   onChange={(f) => handleLogoChange('favicon', f)}
                   onDelete={() => handleLogoDelete('favicon')}
                   hint="Browser tab icon (32x32)"

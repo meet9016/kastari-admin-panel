@@ -3,6 +3,7 @@
 import React, { createContext, useState, useCallback, useEffect } from 'react'
 import { API_BASE, getCommunityFullName } from '../lib/api'
 import { AUTH_ENDPOINTS } from '../utils/endpoints'
+import { faviconImg } from '../assets/kshatriya'
 
 export const AuthContext = createContext()
 
@@ -68,19 +69,19 @@ export function AuthProvider({ children }) {
     const siteName = getCommunityFullName() || name || 'Shri Surat Kshatriya Samaj Trust'
     document.title = siteName
 
-    if (rawFavicon) {
-      const fullFaviconUrl = /^https?:\/\//i.test(rawFavicon)
-        ? rawFavicon
-        : `${API_BASE}${rawFavicon.startsWith('/') ? rawFavicon : `/${rawFavicon}`}`
+    const fullFaviconUrl = rawFavicon
+      ? (/^https?:\/\//i.test(rawFavicon)
+          ? rawFavicon
+          : `${API_BASE}${rawFavicon.startsWith('/') ? rawFavicon : `/${rawFavicon}`}`)
+      : faviconImg
 
-      let link = document.querySelector("link[rel~='icon']")
-      if (!link) {
-        link = document.createElement('link')
-        link.rel = 'icon'
-        document.head.appendChild(link)
-      }
-      link.href = fullFaviconUrl
+    let link = document.querySelector("link[rel~='icon']")
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
     }
+    link.href = fullFaviconUrl
   }, [])
 
   useEffect(() => {

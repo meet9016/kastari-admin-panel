@@ -23,7 +23,7 @@ export default function CtaBannerSection({ siteConfig = {} }) {
         }}
       />
 
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 relative z-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
           <div className="lg:col-span-6 py-16 lg:py-20">
             <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.18] text-white mb-5">

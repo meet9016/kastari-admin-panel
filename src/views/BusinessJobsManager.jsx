@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useContext, useEffect, useState } from 'react'
-import { Building2, Briefcase, Plus, Edit2, Trash2, CheckCircle2, XCircle } from 'lucide-react'
+import { Building2, Briefcase, Plus, Edit2, Trash2, CheckCircle2, XCircle, ExternalLink } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../lib/api'
 import { BUSINESS_ENDPOINTS, JOB_ENDPOINTS } from '../utils/endpoints'
 import { confirm } from '../lib/confirm'
@@ -363,6 +363,28 @@ export default function BusinessJobsManager() {
               render: (row) => <span className="text-xs text-text">{[row.city, row.state].filter(Boolean).join(', ') || '-'}</span>
             },
             {
+              header: 'Website',
+              key: 'website',
+              render: (row) => {
+                const raw = String(row.website || '').trim()
+                if (!raw) return <span className="text-xs text-text-secondary">-</span>
+                const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+                const display = raw.replace(/^https?:\/\//i, '').replace(/\/$/, '')
+                return (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline max-w-[180px]"
+                    title={href}
+                  >
+                    <span className="truncate">{display}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                )
+              }
+            },
+            {
               header: 'Status',
               key: 'status',
               render: (row) => (
@@ -438,24 +460,54 @@ export default function BusinessJobsManager() {
               )
             },
             {
-              header: 'Type & Location',
+              header: 'Type',
               key: 'job_type',
+              className: 'whitespace-nowrap',
               render: (row) => (
-                <div className="text-xs">
-                  <p className="font-medium text-text">{row.job_type}</p>
-                  <p className="text-text-secondary">{row.location || '-'}</p>
-                </div>
+                <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                  {row.job_type || '-'}
+                </span>
               )
             },
             {
-              header: 'Salary / Exp',
+              header: 'Location',
+              key: 'location',
+              className: 'whitespace-nowrap',
+              render: (row) => <span className="text-xs text-text-secondary">{row.location || '-'}</span>
+            },
+            {
+              header: 'Apply Link',
+              key: 'apply_link',
+              render: (row) => {
+                const raw = String(row.apply_link || '').trim()
+                if (!raw) return <span className="text-xs text-text-secondary">-</span>
+                const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+                const display = raw.replace(/^https?:\/\//i, '').replace(/\/$/, '')
+                return (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline max-w-[180px]"
+                    title={href}
+                  >
+                    <span className="truncate">{display}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                )
+              }
+            },
+            {
+              header: 'Experience',
+              key: 'experience',
+              className: 'whitespace-nowrap',
+              render: (row) => <span className="text-xs font-medium text-text">{row.experience || '-'}</span>
+            },
+            {
+              header: 'Salary',
               key: 'salary_range',
-              render: (row) => (
-                <div className="text-xs">
-                  <p className="text-text">{row.salary_range || '-'}</p>
-                  <p className="text-text-secondary">{row.experience || '-'}</p>
-                </div>
-              )
+              className: 'whitespace-nowrap',
+              render: (row) => <span className="text-xs font-medium text-text">{row.salary_range || '-'}</span>
             },
             {
               header: 'Deadline',

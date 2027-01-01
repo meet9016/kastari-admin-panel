@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Link from 'next/link'
 import { ChevronRight, Calendar, MapPin, X } from 'lucide-react'
 import { assetUrl } from '../../lib/api'
 import { blog1, blog2, blog3 } from '../../assets/kshatriya'
@@ -35,56 +36,49 @@ const DEFAULT_NEWS = [
   }
 ]
 
-const getDatePart = (value, part) => {
+export const formatNewsDate = (value) => {
+  if (!value) return ''
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return part === 'day' ? '--' : ''
-  if (part === 'day') return date.toLocaleDateString('en-IN', { day: '2-digit' })
-  return date.toLocaleDateString('en-IN', { month: 'short' })
+  if (Number.isNaN(date.getTime())) return ''
+  const day = date.toLocaleDateString('en-IN', { day: '2-digit' })
+  const month = date.toLocaleDateString('en-IN', { month: 'short' })
+  const year = date.getFullYear()
+  return `${day} ${month}, ${year}`
 }
 
-export default function NewsEventsSection({ newsEvents = [], siteConfig = {} }) {
+export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, showAllItems = false }) {
   const [selectedItem, setSelectedItem] = useState(null)
-  const [showAll, setShowAll] = useState(false)
 
   const items = Array.isArray(newsEvents) && newsEvents.length > 0 ? newsEvents : DEFAULT_NEWS
-  const visibleItems = showAll ? items : items.slice(0, 3)
+  const visibleItems = showAllItems ? items : items.slice(0, 4)
 
   return (
-    <section id="news-events" className="py-16 lg:py-20 bg-[#eaa68b]/10">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+    <section id="news-events" className="py-16 lg:py-24 bg-[#fdf4f0]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
           <div>
-            <div className="ks-subtitle">
+            <div className="ks-subtitle text-[13px] sm:text-[14px]">
               {siteConfig.news_subtitle || 'From the Media'}
             </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-tight text-[#363F4B]">
+            <h2 className="text-4xl sm:text-5xl lg:text-[52px] leading-tight text-[#363F4B]">
               {siteConfig.news_title || 'Latest News & Events'}
             </h2>
           </div>
 
-          <div className="sm:text-right">
-            {siteConfig.news_more_link && siteConfig.news_more_link !== '#' ? (
-              <a
-                href={siteConfig.news_more_link}
-                className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#363F4B] hover:text-[#eaa68b] transition-colors"
+          {!showAllItems && (
+            <div className="sm:text-right">
+              <Link
+                href={siteConfig.news_more_link && siteConfig.news_more_link !== '#' ? siteConfig.news_more_link : '/news-and-media'}
+                className="inline-flex items-center gap-1.5 text-[17px] font-semibold text-[#363F4B] hover:text-[#eaa68b] transition-colors"
               >
                 <span>{siteConfig.news_more_label || 'More articles'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => items.length > 3 && setShowAll(!showAll)}
-                className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#363F4B] hover:text-[#eaa68b] transition-colors cursor-pointer"
-              >
-                <span>{showAll ? 'Show less' : (siteConfig.news_more_label || 'More articles')}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+                <ChevronRight className="w-5 h-5" />
+              </Link>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {visibleItems.map((item, idx) => {
             const imgSrc = item.isLocalAsset
               ? item.image
@@ -93,30 +87,29 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {} }) 
             return (
               <article
                 key={item.id || idx}
-                className="group cursor-pointer"
+                className="group cursor-pointer text-center"
                 onClick={() => {
                   if (item.link && item.link !== '#') {
                     window.location.href = item.link
-                  } else if (item.description) {
+                  } else {
                     setSelectedItem(item)
                   }
                 }}
               >
-                <div className="rounded-[16px] overflow-hidden relative bg-slate-200 aspect-[4/3]">
-                  {item.date && (
-                    <div className="absolute top-0 left-0 z-10 bg-[#363F4B] rounded-[12px] text-white px-4 py-3 m-5 text-center font-semibold shadow">
-                      <div className="text-[34px] leading-none mb-0.5">{getDatePart(item.date, 'day')}</div>
-                      <span className="text-[14px]">{getDatePart(item.date, 'month')}</span>
-                    </div>
-                  )}
+                <div className="rounded-[10px] overflow-hidden bg-white aspect-[4/3] flex items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-slate-100/80 transition-shadow duration-300 group-hover:shadow-md">
                   <img
                     src={imgSrc}
                     alt={item.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
                   />
                 </div>
-                <div className="pt-5">
-                  <h3 className="text-[24px] leading-snug text-[#363F4B] group-hover:text-[#eaa68b] transition-colors">
+                <div className="pt-5 px-2">
+                  {item.date && (
+                    <p className="text-[15px] text-[#4b5563] font-normal mb-2">
+                      {formatNewsDate(item.date)}
+                    </p>
+                  )}
+                  <h3 className="text-[22px] sm:text-[24px] leading-snug text-[#363F4B] group-hover:text-[#eaa68b] transition-colors">
                     {item.title}
                   </h3>
                 </div>
@@ -132,20 +125,22 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {} }) 
           onClick={() => setSelectedItem(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+            className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {selectedItem.image && (
-              <img
-                src={selectedItem.isLocalAsset ? selectedItem.image : assetUrl(selectedItem.image)}
-                alt={selectedItem.title}
-                className="w-full h-64 object-cover shrink-0"
-              />
+              <div className="bg-slate-50 flex items-center justify-center max-h-[55vh] overflow-hidden shrink-0">
+                <img
+                  src={selectedItem.isLocalAsset ? selectedItem.image : assetUrl(selectedItem.image)}
+                  alt={selectedItem.title}
+                  className="max-h-[55vh] w-auto object-contain"
+                />
+              </div>
             )}
             <div className="p-6 overflow-y-auto">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-3 text-xs font-semibold text-[#414b5a] mb-1.5">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#414b5a] mb-1.5">
                     {selectedItem.category && (
                       <span className="px-2.5 py-0.5 rounded-full bg-[#eaa68b]/20 text-[#363F4B]">
                         {selectedItem.category}
@@ -154,11 +149,7 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {} }) 
                     {selectedItem.date && (
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-[#eaa68b]" />
-                        {new Date(selectedItem.date).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
+                        {formatNewsDate(selectedItem.date)}
                       </span>
                     )}
                     {selectedItem.location && (
@@ -173,7 +164,7 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {} }) 
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 shrink-0"
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 shrink-0 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>

@@ -91,7 +91,7 @@ export default function AboutTrustSection({ aboutUs = null, siteConfig = {} }) {
 
   return (
     <section id="about-trust" className="relative overflow-hidden bg-[#EAF5F9] py-16 lg:py-24">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 relative z-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 relative z-10">
         <div
           className={
             imgSrc

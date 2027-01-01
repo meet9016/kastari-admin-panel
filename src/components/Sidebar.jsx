@@ -8,6 +8,7 @@ import { AuthContext } from '../context/AuthContext'
 import { coreNavigation } from '../config/navigation'
 import { hasPermission } from '../lib/permissions'
 import { getCommunityFullName, assetUrl } from '../lib/api'
+import { logoImg } from '../assets/kshatriya'
 
 const isRouteMatch = (pathname, currentSearch, to, end) => {
   const [toPath, toQuery] = String(to || '').split('?')
@@ -45,18 +46,15 @@ const LinkItem = ({ to, icon: Icon, label, end, onClick, nested = false, current
         }
         if (onClick) onClick()
       }}
-      className={`group flex w-full items-center gap-3 rounded-xl border transition-all duration-200 ${
-        nested ? 'min-h-9 px-3 py-2 text-[13px]' : 'min-h-10 px-3.5 py-2.5 text-[13.5px]'
-      } ${
-        active
+      className={`group flex w-full items-center gap-3 rounded-xl border transition-all duration-200 ${nested ? 'min-h-9 px-3 py-2 text-[13px]' : 'min-h-10 px-3.5 py-2.5 text-[13.5px]'
+        } ${active
           ? 'text-white font-bold shadow-md border-transparent bg-primary'
           : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
-      }`}
+        }`}
     >
       <Icon
-        className={`${nested ? 'h-4 w-4' : 'h-4.5 w-4.5'} shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-          active ? 'text-white font-bold stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
-        }`}
+        className={`${nested ? 'h-4 w-4' : 'h-4.5 w-4.5'} shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-white font-bold stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
+          }`}
       />
       <span className="truncate tracking-tight">{label}</span>
       {active ? <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-white shadow-sm"></span> : null}
@@ -80,16 +78,14 @@ const GroupItem = ({ item, onLinkClick, currentSearch = '' }) => {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 cursor-pointer ${
-          hasActiveChild
+        className={`group flex min-h-10 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13.5px] transition-all duration-200 cursor-pointer ${hasActiveChild
             ? 'border-primary/25 bg-primary/10 text-primary font-bold'
             : 'border-transparent text-text-secondary/90 font-medium hover:bg-surface-secondary hover:text-text'
-        }`}
+          }`}
       >
         <Icon
-          className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-            hasActiveChild ? 'text-primary stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
-          }`}
+          className={`h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${hasActiveChild ? 'text-primary stroke-[2.2]' : 'text-text-secondary group-hover:text-text'
+            }`}
         />
         <span className="truncate tracking-tight">{item.label}</span>
         {open ? (
@@ -165,34 +161,19 @@ export default function Sidebar({ isOpen, onClose }) {
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-50 lg:z-30 flex h-screen w-64 flex-col justify-between border-r border-border bg-surface px-3 py-4 shadow-glass transition-transform duration-300 ease-in-out ${
-        isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-      }`}
+      className={`fixed left-0 top-0 z-50 lg:z-30 flex h-screen w-64 flex-col justify-between border-r border-border bg-surface px-3 py-4 shadow-glass transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
     >
-      <div className="mb-4 flex shrink-0 items-center justify-between p-3 border-b border-border/50">
-        <div className="flex items-center min-w-0">
-          {webTheme.webLogo ? (
-            <img
-              src={assetUrl(webTheme.webLogo)}
-              alt={webTheme.name || 'Logo'}
-              className="h-10 w-auto max-w-[48px] object-contain shrink-0"
-            />
-          ) : (
-            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-extrabold text-sm shrink-0">
-              KS
-            </div>
-          )}
-          <div className="ml-3 min-w-0">
-            <h1 className="text-sm font-bold text-text leading-tight truncate" title={webTheme.name}>
-              {webTheme.name || 'Kshatriya Samaj'}
-            </h1>
-            <p className="text-xs text-text-secondary mt-0.5">Website CMS</p>
-          </div>
-        </div>
+      <div className="mb-4 relative flex shrink-0 items-center justify-center px-3 py-3 border-b border-border/50">
+        <img
+          src={webTheme.webLogo ? assetUrl(webTheme.webLogo) : logoImg}
+          alt={webTheme.name || 'Shri Surat Kshatriya Samaj Trust'}
+          className="h-16 w-auto max-w-[200px] object-contain"
+        />
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-lg text-text-secondary hover:text-text hover:bg-surface-secondary lg:hidden cursor-pointer"
+          className="absolute right-2 top-2 p-1 rounded-lg text-text-secondary hover:text-text hover:bg-surface-secondary lg:hidden cursor-pointer"
           title="Close sidebar"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,15 +191,6 @@ export default function Sidebar({ isOpen, onClose }) {
           )
         )}
       </nav>
-
-      <div className="mt-5 flex shrink-0 items-center justify-center p-3 border-t border-border/50">
-        <div className="text-center w-full px-2">
-          <h2 className="font-bold text-xs tracking-tight text-text truncate">
-            {webTheme.name || 'Shri Surat Kshatriya Samaj Trust'}
-          </h2>
-          <span className="text-[11px] font-medium text-text-secondary block mt-0.5">Admin Panel</span>
-        </div>
-      </div>
     </aside>
   )
 }

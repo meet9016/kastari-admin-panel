@@ -168,6 +168,8 @@ export default function DonorsRequestsManager() {
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search receipt, donor, purpose, reference..." />
 
         <Table
+          className="!min-h-0 sm:!min-h-0 lg:!h-auto"
+          stickyHeader={false}
           columns={[
             {
               header: 'Receipt',
@@ -212,15 +214,6 @@ export default function DonorsRequestsManager() {
               header: 'Purpose',
               key: 'purpose',
               render: (row) => <span className="text-xs text-text font-medium">{row.purpose}</span>
-            },
-            {
-              header: 'Status',
-              key: 'payment_status',
-              render: (row) => (
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize border ${PAYMENT_BADGES[row.payment_status] || PAYMENT_BADGES.received}`}>
-                  {row.payment_status}
-                </span>
-              )
             },
             {
               header: 'Actions',

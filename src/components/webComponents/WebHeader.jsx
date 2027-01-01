@@ -49,10 +49,9 @@ const DEFAULT_NAVBAR = [
   {
     id: 'default-media',
     label: 'Media',
-    link: '#news-events',
+    link: '/news-and-media',
     sub_items: [
-      { label: 'News/Events', link: '#news-events' },
-      { label: 'Photo Gallery', link: '#' }
+      { label: 'News/Events', link: '/news-and-media' }
     ]
   },
   { id: 'default-contact', label: 'Contact', link: '/contact-us', sub_items: [] }
@@ -170,7 +169,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
     <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-md' : 'bg-white shadow-xs'}`}>
       {/* Topbar matching #303030 with #eaa68b icons */}
       <div className="hidden md:block bg-[#303030] text-white/80 text-[14px] border-b border-white/10">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex items-center justify-between py-2">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between py-2">
           <div className="flex items-center gap-8 flex-wrap">
             <a href="#footer-contact" className="flex items-center gap-2 hover:text-white transition-colors">
               <MapPin className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
@@ -204,7 +203,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
       </div>
 
       {/* Main Navigation */}
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between py-3 gap-4">
           <Link href="/" className="flex items-center shrink-0">
             <img
@@ -214,18 +213,18 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
             />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 flex-1 justify-center">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 flex-1 justify-center">
             {menuItems.map((item) => {
               const hasSub = Array.isArray(item.sub_items) && item.sub_items.length > 0
               return (
-                <div key={item.id || item.label} className="relative group py-2">
+                <div key={item.id || item.label} className="relative group py-2 shrink-0">
                   {renderNavLink(
                     item,
-                    'inline-flex items-center gap-1 text-[15px] font-semibold tracking-[0.5px] text-[#363F4B] hover:text-[#eaa68b] transition-colors',
+                    'inline-flex items-center gap-1 whitespace-nowrap text-[15px] font-semibold tracking-[0.5px] text-[#363F4B] hover:text-[#eaa68b] transition-colors',
                     undefined,
                     <>
                       <span>{item.label}</span>
-                      {hasSub && <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
+                      {hasSub && <ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />}
                     </>
                   )}
 
@@ -304,6 +303,15 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                         <p className="text-xs text-slate-400 mt-0.5">{user.mobile_number}</p>
                       ) : null}
                     </div>
+
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-[#000046]" />
+                      <span>Member Portal</span>
+                    </Link>
 
                     <Link
                       href="/book-wadi?tab=my-bookings"

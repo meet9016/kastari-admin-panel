@@ -171,6 +171,36 @@ export const MASTER_ENDPOINTS = {
   CITY_BY_ID: (id) => `/master/cities/${id}`
 }
 
+export const MEMBER_PORTAL_ENDPOINTS = {
+  OVERVIEW: '/member-portal/overview',
+  PROFILE: '/member-portal/profile',
+  DIRECTORY: '/member-portal/directory',
+  FAMILY: '/member-portal/family',
+  FAMILY_REQUESTS: '/member-portal/family/requests',
+  FAMILY_REQUEST_RESPOND: (id) => `/member-portal/family/requests/${id}`,
+  MATRIMONIAL: '/member-portal/matrimonial',
+  MATRIMONIAL_BIODATA: '/member-portal/matrimonial/biodata',
+  MATRIMONIAL_BIODATA_BY_ID: (id) => `/member-portal/matrimonial/biodata/${id}`,
+  MATRIMONIAL_INTERESTS: '/member-portal/matrimonial/interests',
+  MATRIMONIAL_INTEREST_RESPOND: (id) => `/member-portal/matrimonial/interests/${id}`,
+  COMMUNITY: '/member-portal/community',
+  EVENT_RSVP: '/member-portal/community/rsvp',
+  POSTS: '/member-portal/community/posts',
+  POST_LIKE: (id) => `/member-portal/community/posts/${id}/like`,
+  POST_COMMENT: (id) => `/member-portal/community/posts/${id}/comment`,
+  POLLS: '/member-portal/community/polls',
+  POLL_VOTE: (id) => `/member-portal/community/polls/${id}/vote`,
+  REQUESTS: '/member-portal/community/requests',
+  BUSINESS_CAREER: '/member-portal/business-career',
+  BUSINESSES: '/member-portal/businesses',
+  BUSINESS_BY_ID: (id) => `/member-portal/businesses/${id}`,
+  JOBS: '/member-portal/jobs',
+  JOB_BY_ID: (id) => `/member-portal/jobs/${id}`,
+  JOB_APPLY: (id) => `/member-portal/jobs/${id}/apply`,
+  COMMITTEE_DONORS: '/member-portal/committee-donors',
+  DONATION_REQUESTS: '/member-portal/donation-requests'
+}
+
 export default {
   AUTH: AUTH_ENDPOINTS,
   NAVBAR: NAVBAR_ENDPOINTS,
@@ -193,5 +223,6 @@ export default {
   NOTIFICATIONS: NOTIFICATION_ENDPOINTS,
   REPORTS: REPORT_ENDPOINTS,
   ROLES: ROLE_ENDPOINTS,
-  MASTER: MASTER_ENDPOINTS
+  MASTER: MASTER_ENDPOINTS,
+  MEMBER_PORTAL: MEMBER_PORTAL_ENDPOINTS
 }

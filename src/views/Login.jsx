@@ -223,11 +223,16 @@ export default function Login({ initialMode = 'login', adminOnly = false }) {
         const serverLogo = data.webLogo || ''
         const serverName = data.name || cachedName
 
-        if (serverLogo) localStorage.setItem('web_webLogo', serverLogo)
+        if (serverLogo) {
+          localStorage.setItem('web_webLogo', serverLogo)
+        } else {
+          localStorage.removeItem('web_webLogo')
+          localStorage.removeItem('web_logo')
+        }
         if (serverName) localStorage.setItem('web_name', serverName)
 
         setWebTheme({
-          webLogo: serverLogo || cachedLogo,
+          webLogo: serverLogo,
           name: serverName
         })
       } catch (_) { }

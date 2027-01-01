@@ -33,7 +33,7 @@ const ACTIVITY_LINKS = [
 export default function WebFooter({ siteConfig = {} }) {
   return (
     <footer id="footer-contact" className="bg-[#202020] text-white/75 pt-20">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-2">
             <h2 className="text-[18px] text-white mb-4 font-normal">Navigation</h2>
@@ -121,7 +121,7 @@ export default function WebFooter({ siteConfig = {} }) {
       </div>
 
       <div className="mt-12 border-t border-white/10 py-5 text-[14px]">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             {siteConfig.copyright_text || 'Copyright 2026 - Kshatriya Samaj. Designed & Developed By :'}{' '}
             <a

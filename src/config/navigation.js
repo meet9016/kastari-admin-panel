@@ -29,7 +29,7 @@ export const coreNavigation = [
   { to: '/admin/business-jobs', label: 'Business & Jobs', icon: Briefcase, title: 'Business & Job Listings', permission: 'business-jobs.list' },
   { to: '/admin/donors-requests', label: 'Donors', icon: Heart, title: 'Donors & Donations', permission: 'donors-requests.list' },
   { to: '/admin/management', label: 'Management', icon: Users, title: 'Management Committee & Trustees', permission: 'management.list' },
-  { to: '/admin/activities', label: 'Samaj Activities', icon: Sparkles, title: 'Kshatriya Samaj Activities', permission: 'activities.list' },
+  { to: '/admin/activities', label: 'Activities', icon: Sparkles, title: 'Activities', permission: 'activities.list' },
   { to: '/admin/news-events', label: 'News & Events', icon: Newspaper, title: 'Latest News & Events', permission: 'news-events.list' },
   { to: '/admin/bookings', label: 'Wadi Bookings', icon: CalendarCheck, title: 'Wadi Booking Requests', permission: 'bookings.list' },
   {
