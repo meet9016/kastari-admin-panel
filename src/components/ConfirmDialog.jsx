@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useEffect, useState, useCallback } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { subscribeToConfirm, resolveConfirm } from '../lib/confirm'

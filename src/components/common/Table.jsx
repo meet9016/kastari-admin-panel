@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, FolderOpen, Trash2, CheckCircle2, XCircle, CopyPlus } from 'lucide-react';
 

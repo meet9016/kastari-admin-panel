@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useEffect, useRef } from 'react'
 import { Filter, X, Check, RotateCcw } from 'lucide-react'
 

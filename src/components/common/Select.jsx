@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useState, useRef, useEffect, useMemo, memo } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, ChevronDown, Plus, Loader2, X } from 'lucide-react';
