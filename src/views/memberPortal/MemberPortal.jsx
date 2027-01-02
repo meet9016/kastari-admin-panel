@@ -11,7 +11,6 @@ import {
   Users,
   Heart,
   Newspaper,
-  MessageSquare,
   BarChart2,
   Image as ImageIcon,
   Bell,
@@ -60,7 +59,6 @@ const MEMBER_NAV = [
     label: 'Community',
     icon: FolderOpen,
     children: [
-      { key: 'posts', label: 'My Posts & Wishes', icon: MessageSquare },
       { key: 'polls', label: 'Polls', icon: BarChart2 },
       { key: 'albums', label: 'Photo Albums', icon: ImageIcon },
       { key: 'notifications', label: 'Notifications', icon: Bell },
@@ -69,7 +67,7 @@ const MEMBER_NAV = [
   }
 ]
 
-const ALL_KEYS = ['profile', 'id-card', ...MEMBER_NAV.flatMap((n) => (Array.isArray(n.children) ? n.children.map((c) => c.key) : [n.key]))]
+const ALL_KEYS = ['profile', 'id-card', 'posts', ...MEMBER_NAV.flatMap((n) => (Array.isArray(n.children) ? n.children.map((c) => c.key) : [n.key]))]
 
 export default function MemberPortal() {
   const { user, token, loading: authLoading, logout } = useContext(AuthContext)

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Menu, Image as ImageIcon, Sparkles, Newspaper, Settings, ExternalLink, ChevronRight, ImageOff } from 'lucide-react'
+import { Menu, Image as ImageIcon, Sparkles, Newspaper, Settings, ExternalLink, ChevronRight, ImageOff, Users, UserPlus } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../lib/api'
 
 function StatCard({ title, total, active, icon: Icon, gradientClass, onClick }) {
@@ -136,13 +136,13 @@ export default function Dashboard() {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="h-28 rounded-2xl bg-surface border border-border animate-pulse" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard
             title="Navbar Items"
             total={counts.navbar?.total}
@@ -174,6 +174,22 @@ export default function Dashboard() {
             icon={Newspaper}
             gradientClass="from-amber-500 to-orange-500"
             onClick={() => router.push('/admin/news-events')}
+          />
+          <StatCard
+            title="Main Members"
+            total={counts.mainMembers?.total}
+            active={counts.mainMembers?.active}
+            icon={Users}
+            gradientClass="from-blue-600 to-indigo-600"
+            onClick={() => router.push('/admin/members')}
+          />
+          <StatCard
+            title="Sub Members"
+            total={counts.subMembers?.total}
+            active={counts.subMembers?.active}
+            icon={UserPlus}
+            gradientClass="from-rose-500 to-pink-600"
+            onClick={() => router.push('/admin/members')}
           />
         </div>
       )}

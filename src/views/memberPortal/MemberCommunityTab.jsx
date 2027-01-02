@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Calendar, MapPin, Plus, ThumbsUp, Send, CheckCircle2, X, Users, Eye, Newspaper } from 'lucide-react'
+import { Calendar, MapPin, Plus, ThumbsUp, Send, CheckCircle2, X, Users, Eye, Newspaper, Clock, Lock, BarChart2, Trophy, MessageSquare, BookOpen, Award, Cake, Heart, AlertCircle, User } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../../lib/api'
 import { MEMBER_PORTAL_ENDPOINTS } from '../../utils/endpoints'
 import { toast } from '../../lib/toast'
@@ -11,8 +11,61 @@ import SearchInput from '../../components/common/SearchInput'
 import ImagePreviewModal from '../../components/common/ImagePreviewModal'
 import { logoImg } from '../../assets/kshatriya'
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-border bg-input-bg text-sm text-text outline-none focus:border-primary/60'
+const inputCls = 'w-full px-3.5 py-2.5 rounded-xl border border-border bg-input-bg text-sm text-text placeholder:text-text-secondary/60 outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 transition-all'
+const inputErrCls = 'w-full px-3.5 py-2.5 rounded-xl border border-red-500 bg-red-500/5 text-sm text-text placeholder:text-text-secondary/60 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/15 transition-all'
 const labelCls = 'block text-xs font-semibold text-text-secondary mb-1.5'
+
+const POST_TYPES = [
+  { value: 'discussion', label: 'Discussion', icon: MessageSquare, desc: 'Start a community topic' },
+  { value: 'blog', label: 'Blog', icon: BookOpen, desc: 'Share an article or story' },
+  { value: 'achievement', label: 'Achievement', icon: Award, desc: 'Celebrate a milestone' },
+  { value: 'birthday_wish', label: 'Birthday Wish', icon: Cake, desc: 'Wish a member happy birthday' },
+  { value: 'anniversary_wish', label: 'Anniversary Wish', icon: Heart, desc: 'Send anniversary greetings' }
+]
+
+const POST_PLACEHOLDERS = {
+  discussion: {
+    title: 'e.g. Ideas for upcoming Samaj cultural program',
+    member: 'Mention a member (optional)',
+    content: 'Share your thoughts, questions, or suggestions with the community...'
+  },
+  blog: {
+    title: 'e.g. Preserving our community traditions for youth',
+    member: 'Co-author or dedicated member (optional)',
+    content: 'Write your blog post or story here...'
+  },
+  achievement: {
+    title: 'e.g. Secured 1st rank in Board Exams',
+    member: 'Achiever name (optional)',
+    content: 'Describe the achievement, award, or proud moment...'
+  },
+  birthday_wish: {
+    title: 'e.g. Happy Birthday Rajeshbhai!',
+    member: 'Enter birthday member full name',
+    content: 'Write your warm birthday wishes and blessings...'
+  },
+  anniversary_wish: {
+    title: 'e.g. Happy Wedding Anniversary!',
+    member: 'Enter couple / member name',
+    content: 'Write your heartfelt anniversary wishes...'
+  }
+}
+
+const INITIAL_POST_FORM = { post_type: 'discussion', title: '', content: '', target_member_name: '' }
+
+const formatDateTime = (val) => {
+  if (!val) return ''
+  const d = new Date(val)
+  if (isNaN(d.getTime())) return ''
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  })
+}
 
 export default function MemberCommunityTab({ section = 'news' }) {
   const [data, setData] = useState({ newsEvents: [], posts: [], polls: [], notifications: [], albums: [], myRequests: [] })
@@ -22,6 +75,8 @@ export default function MemberCommunityTab({ section = 'news' }) {
   const [newsCategory, setNewsCategory] = useState('All')
   const [newsSearch, setNewsSearch] = useState('')
   const [previewImg, setPreviewImg] = useState({ url: '', title: '' })
+  const [pollFilter, setPollFilter] = useState('all')
+  const [nowTs, setNowTs] = useState(() => Date.now())
 
   const newsCategories = useMemo(() => {
     const cats = new Set(['All'])
@@ -41,29 +96,41 @@ export default function MemberCommunityTab({ section = 'news' }) {
   }, [data.newsEvents, newsCategory, newsSearch])
 
   const [postModal, setPostModal] = useState(false)
-  const [postForm, setPostForm] = useState({ post_type: 'discussion', title: '', content: '', target_member_name: '' })
+  const [postForm, setPostForm] = useState(INITIAL_POST_FORM)
+  const [postErrors, setPostErrors] = useState({})
+  const [postSubmitting, setPostSubmitting] = useState(false)
   const [commentText, setCommentText] = useState({})
-
-  const [pollModal, setPollModal] = useState(false)
-  const [pollForm, setPollForm] = useState({ question: '', opt1: '', opt2: '' })
 
   const [helpModal, setHelpModal] = useState(false)
   const [reqForm, setReqForm] = useState({ request_type: 'Blood Donation', priority: 'High', subject: '', description: '', phone: '' })
 
-  const fetchCommunity = useCallback(async () => {
+  const fetchCommunity = useCallback(async (silent = false) => {
     try {
-      setLoading(true)
-      const res = await api.get(MEMBER_PORTAL_ENDPOINTS.COMMUNITY)
+      if (!silent) setLoading(true)
+      const res = await api.get(MEMBER_PORTAL_ENDPOINTS.COMMUNITY, silent ? { silent: true } : undefined)
       setData(res.data?.data || { newsEvents: [], posts: [], polls: [], notifications: [], albums: [], myRequests: [] })
     } catch (_) {
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     fetchCommunity()
   }, [fetchCommunity])
+
+  // Auto-refresh polls every 15s for newly started polls, and tick clock every 1s so expired polls disable instantly
+  useEffect(() => {
+    if (section !== 'polls') return undefined
+    const clockTimer = setInterval(() => setNowTs(Date.now()), 1000)
+    const fetchTimer = setInterval(() => {
+      fetchCommunity(true)
+    }, 15000)
+    return () => {
+      clearInterval(clockTimer)
+      clearInterval(fetchTimer)
+    }
+  }, [section, fetchCommunity])
 
   const handleRsvp = async (ev, status = 'going') => {
     try {
@@ -75,16 +142,81 @@ export default function MemberCommunityTab({ section = 'news' }) {
     } catch (_) {}
   }
 
+  const closePostModal = () => {
+    setPostModal(false)
+    setPostForm(INITIAL_POST_FORM)
+    setPostErrors({})
+  }
+
+  const updatePostField = (field, value) => {
+    setPostForm((prev) => ({ ...prev, [field]: value }))
+    setPostErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  const validatePostForm = (form) => {
+    const errs = {}
+    const isWish = form.post_type === 'birthday_wish' || form.post_type === 'anniversary_wish'
+
+    if (!form.post_type || !POST_TYPES.some((t) => t.value === form.post_type)) {
+      errs.post_type = 'Please select a post type.'
+    }
+
+    const title = String(form.title || '').trim()
+    if (!title) {
+      errs.title = 'Title is required.'
+    } else if (title.length < 3) {
+      errs.title = 'Title must be at least 3 characters.'
+    } else if (title.length > 120) {
+      errs.title = 'Title cannot exceed 120 characters.'
+    }
+
+    const memberName = String(form.target_member_name || '').trim()
+    if (isWish && !memberName) {
+      errs.target_member_name = 'Member name is required for wishes.'
+    } else if (memberName && memberName.length < 2) {
+      errs.target_member_name = 'Member name must be at least 2 characters.'
+    }
+
+    const content = String(form.content || '').trim()
+    if (!content) {
+      errs.content = 'Message is required.'
+    } else if (content.length < 5) {
+      errs.content = 'Message must be at least 5 characters.'
+    } else if (content.length > 1000) {
+      errs.content = 'Message cannot exceed 1000 characters.'
+    }
+
+    return errs
+  }
+
   const handleCreatePost = async (e) => {
     e.preventDefault()
-    if (!postForm.title.trim()) return toast.error('Title is required')
+    const errs = validatePostForm(postForm)
+    if (Object.keys(errs).length > 0) {
+      setPostErrors(errs)
+      return
+    }
     try {
-      await api.post(MEMBER_PORTAL_ENDPOINTS.POSTS, postForm, { headers: { 'Content-Type': 'application/json' } })
+      setPostSubmitting(true)
+      const payload = {
+        post_type: postForm.post_type,
+        title: postForm.title.trim(),
+        target_member_name: postForm.target_member_name.trim(),
+        content: postForm.content.trim()
+      }
+      await api.post(MEMBER_PORTAL_ENDPOINTS.POSTS, payload, { headers: { 'Content-Type': 'application/json' } })
       toast.success('Published successfully!')
-      setPostModal(false)
-      setPostForm({ post_type: 'discussion', title: '', content: '', target_member_name: '' })
+      closePostModal()
       fetchCommunity()
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      setPostSubmitting(false)
+    }
   }
 
   const handleLike = async (id) => {
@@ -104,26 +236,20 @@ export default function MemberCommunityTab({ section = 'news' }) {
     } catch (_) {}
   }
 
-  const handleCreatePoll = async (e) => {
-    e.preventDefault()
-    if (!pollForm.question.trim() || !pollForm.opt1.trim() || !pollForm.opt2.trim()) {
-      return toast.error('Question and 2 options are required')
-    }
-    try {
-      await api.post(MEMBER_PORTAL_ENDPOINTS.POLLS, { question: pollForm.question, options: [pollForm.opt1, pollForm.opt2] }, { headers: { 'Content-Type': 'application/json' } })
-      toast.success('Poll created!')
-      setPollModal(false)
-      setPollForm({ question: '', opt1: '', opt2: '' })
+  const handleVote = async (poll, optionId) => {
+    const pollId = typeof poll === 'string' ? poll : poll?.id
+    if (poll && poll.end_at && new Date(poll.end_at).getTime() <= Date.now()) {
+      toast.error('This poll has ended and is no longer accepting votes.')
       fetchCommunity()
-    } catch (_) {}
-  }
-
-  const handleVote = async (pollId, optionId) => {
+      return
+    }
     try {
       await api.post(MEMBER_PORTAL_ENDPOINTS.POLL_VOTE(pollId), { option_id: optionId }, { headers: { 'Content-Type': 'application/json' } })
       toast.success('Vote recorded!')
       fetchCommunity()
-    } catch (_) {}
+    } catch (_) {
+      fetchCommunity()
+    }
   }
 
   const handleSubmitRequest = async (e) => {
@@ -139,6 +265,9 @@ export default function MemberCommunityTab({ section = 'news' }) {
   }
 
   if (section === 'posts') {
+    const isWishType = postForm.post_type === 'birthday_wish' || postForm.post_type === 'anniversary_wish'
+    const placeholders = POST_PLACEHOLDERS[postForm.post_type] || POST_PLACEHOLDERS.discussion
+
     return (
       <div className="space-y-5 animate-slide-up">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -146,7 +275,7 @@ export default function MemberCommunityTab({ section = 'news' }) {
             <h2 className="text-2xl font-bold text-text tracking-tight">My Posts &amp; Wishes</h2>
             <p className="text-sm text-text-secondary mt-0.5">Only blogs, discussions, achievements, and wishes posted by you.</p>
           </div>
-          <Button onClick={() => setPostModal(true)} icon={<Plus className="w-4 h-4" />}>New Post</Button>
+          <Button onClick={() => { setPostErrors({}); setPostModal(true) }} icon={<Plus className="w-4 h-4" />}>New Post</Button>
         </div>
 
         <div className="space-y-4">
@@ -159,7 +288,12 @@ export default function MemberCommunityTab({ section = 'news' }) {
                 <span className="text-text-secondary">{post.author_name} • {formatDate(post.createdAt)}</span>
               </div>
               <h4 className="font-bold text-text text-base">{post.title}</h4>
-              {post.content && <p className="text-sm text-text-secondary">{post.content}</p>}
+              {post.target_member_name && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-primary/5 border border-primary/15 px-2.5 py-1 rounded-lg">
+                  <User className="w-3.5 h-3.5" /> {post.target_member_name}
+                </p>
+              )}
+              {post.content && <p className="text-sm text-text-secondary whitespace-pre-line">{post.content}</p>}
               <button type="button" onClick={() => handleLike(post.id)} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border cursor-pointer ${post.liked_by_me ? 'bg-primary/10 border-primary text-primary' : 'border-border text-text-secondary'}`}>
                 <ThumbsUp className="w-3.5 h-3.5" /> {post.likes_count || 0}
               </button>
@@ -178,21 +312,162 @@ export default function MemberCommunityTab({ section = 'news' }) {
           ))}
         </div>
 
-        <Modal isOpen={postModal} onClose={() => setPostModal(false)} title="Create Post" maxWidth="max-w-lg">
-          <form onSubmit={handleCreatePost} className="space-y-4">
+        <Modal isOpen={postModal} onClose={closePostModal} title="Create New Post / Wish" maxWidth="max-w-xl">
+          <form onSubmit={handleCreatePost} noValidate className="space-y-5">
+            {/* Post Type Selector */}
             <div>
-              <label className={labelCls}>Post Type</label>
-              <select className={inputCls} value={postForm.post_type} onChange={(e) => setPostForm((p) => ({ ...p, post_type: e.target.value }))}>
-                <option value="discussion">Discussion</option><option value="blog">Blog</option><option value="achievement">Achievement</option>
-                <option value="birthday_wish">Birthday Wish</option><option value="anniversary_wish">Anniversary Wish</option>
-              </select>
+              <label className={labelCls}>
+                Post Type <span className="text-red-500">*</span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {POST_TYPES.map((type) => {
+                  const Icon = type.icon
+                  const isActive = postForm.post_type === type.value
+                  return (
+                    <button
+                      key={type.value}
+                      type="button"
+                      onClick={() => {
+                        updatePostField('post_type', type.value)
+                        if (type.value !== 'birthday_wish' && type.value !== 'anniversary_wish') {
+                          setPostErrors((prev) => {
+                            if (!prev.target_member_name) return prev
+                            const next = { ...prev }
+                            delete next.target_member_name
+                            return next
+                          })
+                        }
+                      }}
+                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-primary/10 border-primary text-primary ring-2 ring-primary/15 shadow-xs'
+                          : 'bg-input-bg border-border text-text hover:border-primary/40 hover:bg-surface-secondary/50'
+                      }`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                          isActive ? 'bg-primary text-white' : 'bg-surface-secondary text-text-secondary'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block text-xs font-bold truncate ${isActive ? 'text-primary' : 'text-text'}`}>
+                          {type.label}
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              {postErrors.post_type && (
+                <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {postErrors.post_type}
+                </p>
+              )}
             </div>
-            <div><label className={labelCls}>Title *</label><input className={inputCls} required value={postForm.title} onChange={(e) => setPostForm((p) => ({ ...p, title: e.target.value }))} /></div>
-            <div><label className={labelCls}>Member Name (Optional)</label><input className={inputCls} value={postForm.target_member_name} onChange={(e) => setPostForm((p) => ({ ...p, target_member_name: e.target.value }))} /></div>
-            <div><label className={labelCls}>Message</label><textarea rows={3} className={inputCls} value={postForm.content} onChange={(e) => setPostForm((p) => ({ ...p, content: e.target.value }))} /></div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-border">
-              <Button variant="outline" onClick={() => setPostModal(false)}>Cancel</Button>
-              <Button type="submit">Publish</Button>
+
+            {/* Title */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label htmlFor="post-title" className="text-xs font-semibold text-text-secondary">
+                  Title <span className="text-red-500">*</span>
+                </label>
+                <span className={`text-[11px] tabular-nums ${postForm.title.length > 120 ? 'text-red-500 font-semibold' : 'text-text-secondary/70'}`}>
+                  {postForm.title.length}/120
+                </span>
+              </div>
+              <input
+                id="post-title"
+                type="text"
+                maxLength={120}
+                placeholder={placeholders.title}
+                className={postErrors.title ? inputErrCls : inputCls}
+                value={postForm.title}
+                onChange={(e) => updatePostField('title', e.target.value)}
+                aria-invalid={Boolean(postErrors.title)}
+              />
+              {postErrors.title && (
+                <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {postErrors.title}
+                </p>
+              )}
+            </div>
+
+            {/* Member Name */}
+            <div>
+              <label htmlFor="post-member-name" className={labelCls}>
+                Member Name{' '}
+                {isWishType ? (
+                  <span className="text-red-500">*</span>
+                ) : (
+                  <span className="font-normal text-text-secondary/70">(Optional)</span>
+                )}
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-text-secondary/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="post-member-name"
+                  type="text"
+                  maxLength={100}
+                  placeholder={placeholders.member}
+                  className={`${postErrors.target_member_name ? inputErrCls : inputCls} pl-10`}
+                  value={postForm.target_member_name}
+                  onChange={(e) => updatePostField('target_member_name', e.target.value)}
+                  aria-invalid={Boolean(postErrors.target_member_name)}
+                />
+              </div>
+              {postErrors.target_member_name && (
+                <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {postErrors.target_member_name}
+                </p>
+              )}
+            </div>
+
+            {/* Message */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label htmlFor="post-message" className="text-xs font-semibold text-text-secondary">
+                  Message <span className="text-red-500">*</span>
+                </label>
+                <span className={`text-[11px] tabular-nums ${postForm.content.length > 1000 ? 'text-red-500 font-semibold' : 'text-text-secondary/70'}`}>
+                  {postForm.content.length}/1000
+                </span>
+              </div>
+              <textarea
+                id="post-message"
+                rows={4}
+                maxLength={1000}
+                placeholder={placeholders.content}
+                className={`${postErrors.content ? inputErrCls : inputCls} resize-y min-h-[108px]`}
+                value={postForm.content}
+                onChange={(e) => updatePostField('content', e.target.value)}
+                aria-invalid={Boolean(postErrors.content)}
+              />
+              {postErrors.content && (
+                <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  {postErrors.content}
+                </p>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
+              <p className="text-[11px] text-text-secondary">
+                <span className="text-red-500 font-bold">*</span> Compulsory fields
+              </p>
+              <div className="flex items-center justify-end gap-2.5">
+                <Button type="button" variant="outline" onClick={closePostModal} disabled={postSubmitting}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={postSubmitting} icon={<Send className="w-4 h-4" />}>
+                  {postSubmitting ? 'Publishing...' : 'Publish Post'}
+                </Button>
+              </div>
             </div>
           </form>
         </Modal>
@@ -201,49 +476,230 @@ export default function MemberCommunityTab({ section = 'news' }) {
   }
 
   if (section === 'polls') {
+    const pollsWithState = (data.polls || []).map((poll) => {
+      const endMs = poll.end_at ? new Date(poll.end_at).getTime() : null
+      const isExpired = Boolean(poll.is_expired || Number(poll.status ?? 1) === 0 || (endMs && endMs <= nowTs))
+      const maxVotes = Math.max(0, ...(poll.options || []).map((o) => Number(o.votes_count || 0)))
+      return { ...poll, _isExpired: isExpired, _maxVotes: maxVotes }
+    })
+    const liveCount = pollsWithState.filter((p) => !p._isExpired).length
+    const endedCount = pollsWithState.filter((p) => p._isExpired).length
+    const visiblePolls = pollsWithState.filter((p) => {
+      if (pollFilter === 'live') return !p._isExpired
+      if (pollFilter === 'ended') return p._isExpired
+      return true
+    })
+
     return (
       <div className="space-y-5 animate-slide-up">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-text tracking-tight">Community Polls</h2>
-            <p className="text-sm text-text-secondary mt-0.5">Vote in active polls or start a new community poll.</p>
+            <p className="text-sm text-text-secondary mt-0.5">
+              Cast your vote on live polls or view final results of completed polls.
+            </p>
           </div>
-          <Button onClick={() => setPollModal(true)} icon={<Plus className="w-4 h-4" />}>Create Poll</Button>
+
+          {pollsWithState.length > 0 && (
+            <div className="inline-flex items-center gap-1 bg-surface-secondary/70 border border-border rounded-xl p-1 self-start sm:self-auto">
+              {[
+                { key: 'all', label: `All (${pollsWithState.length})` },
+                { key: 'live', label: `Live (${liveCount})` },
+                { key: 'ended', label: `Ended (${endedCount})` }
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setPollFilter(tab.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    pollFilter === tab.key
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-text-secondary hover:text-text'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {data.polls?.length === 0 ? (
-            <div className="col-span-2 bg-surface border border-border rounded-2xl p-10 text-center text-sm text-text-secondary">No polls created yet.</div>
-          ) : data.polls.map((poll) => (
-            <div key={poll.id} className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-3">
-              <p className="font-bold text-text">{poll.question}</p>
-              <p className="text-xs text-text-secondary">By {poll.created_by_name} • {poll.total_votes} votes</p>
-              <div className="space-y-2">
-                {poll.options.map((o) => {
-                  const pct = poll.total_votes > 0 ? Math.round((o.votes_count / poll.total_votes) * 100) : 0
-                  return (
-                    <button key={o.id} type="button" onClick={() => handleVote(poll.id, o.id)} className={`w-full text-left p-3 rounded-xl border text-xs cursor-pointer ${o.voted_by_me ? 'border-primary bg-primary/10 font-bold text-primary' : 'border-border hover:bg-surface-secondary text-text'}`}>
-                      <div className="flex justify-between mb-1.5"><span>{o.text}</span><span>{pct}% ({o.votes_count})</span></div>
-                      <div className="w-full h-1.5 rounded-full bg-surface-secondary overflow-hidden"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
-                    </button>
-                  )
-                })}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {visiblePolls.length === 0 ? (
+            <div className="col-span-full bg-surface border border-dashed border-border rounded-2xl p-12 text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">
+                <BarChart2 className="w-6 h-6" />
               </div>
+              <p className="text-sm font-bold text-text">
+                {pollFilter === 'live'
+                  ? 'No live polls right now'
+                  : pollFilter === 'ended'
+                    ? 'No ended polls yet'
+                    : 'No polls available yet'}
+              </p>
+              <p className="text-xs text-text-secondary">
+                Check back soon when the Samaj Admin publishes a new poll.
+              </p>
             </div>
-          ))}
-        </div>
+          ) : visiblePolls.map((poll) => {
+            const isExpired = poll._isExpired
+            const hasVoted = (poll.options || []).some((o) => o.voted_by_me)
 
-        <Modal isOpen={pollModal} onClose={() => setPollModal(false)} title="Create Poll" maxWidth="max-w-md">
-          <form onSubmit={handleCreatePoll} className="space-y-4">
-            <div><label className={labelCls}>Question *</label><input className={inputCls} required value={pollForm.question} onChange={(e) => setPollForm((p) => ({ ...p, question: e.target.value }))} /></div>
-            <div><label className={labelCls}>Option 1 *</label><input className={inputCls} required value={pollForm.opt1} onChange={(e) => setPollForm((p) => ({ ...p, opt1: e.target.value }))} /></div>
-            <div><label className={labelCls}>Option 2 *</label><input className={inputCls} required value={pollForm.opt2} onChange={(e) => setPollForm((p) => ({ ...p, opt2: e.target.value }))} /></div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-border">
-              <Button variant="outline" onClick={() => setPollModal(false)}>Cancel</Button>
-              <Button type="submit">Launch Poll</Button>
-            </div>
-          </form>
-        </Modal>
+            return (
+              <div
+                key={poll.id}
+                className={`rounded-2xl border p-5 sm:p-6 shadow-sm transition-all flex flex-col gap-4 ${
+                  isExpired
+                    ? 'bg-slate-50/80 dark:bg-surface/60 border-border/80'
+                    : 'bg-surface border-border hover:border-primary/35 hover:shadow-md'
+                }`}
+              >
+                {/* Top Status + Votes Row */}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    {isExpired ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold">
+                        <Lock className="w-3 h-3" />
+                        Voting Closed
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[11px] font-bold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Live Poll
+                      </span>
+                    )}
+                    {hasVoted && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-bold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Voted
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-text-secondary tabular-nums">
+                    <Users className="w-3.5 h-3.5 text-primary/80" />
+                    {poll.total_votes} vote{poll.total_votes === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                {/* Question & Description */}
+                <div className="space-y-1.5">
+                  <h3 className={`font-bold text-base sm:text-lg leading-snug ${isExpired ? 'text-text/80' : 'text-text'}`}>
+                    {poll.question}
+                  </h3>
+                  {poll.description ? (
+                    <p className="text-xs sm:text-[13px] text-text-secondary leading-relaxed">
+                      {poll.description}
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* Options */}
+                <div className="space-y-2.5 flex-1">
+                  {poll.options.map((o) => {
+                    const pct = poll.total_votes > 0 ? Math.round((o.votes_count / poll.total_votes) * 100) : 0
+                    const isWinner = isExpired && poll.total_votes > 0 && Number(o.votes_count || 0) === poll._maxVotes
+
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        disabled={isExpired}
+                        onClick={() => handleVote(poll, o.id)}
+                        className={`relative w-full text-left rounded-xl border overflow-hidden transition-all ${
+                          isExpired
+                            ? isWinner
+                              ? 'border-emerald-500/35 bg-emerald-50/60 dark:bg-emerald-500/5 cursor-not-allowed'
+                              : 'border-border/80 bg-white/70 dark:bg-surface-secondary/30 opacity-80 cursor-not-allowed'
+                            : o.voted_by_me
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary/20 cursor-pointer'
+                              : 'border-border bg-card hover:border-primary/50 hover:bg-surface-secondary/40 cursor-pointer'
+                        }`}
+                      >
+                        {/* Background Progress Fill */}
+                        <div
+                          className={`absolute inset-y-0 left-0 transition-all duration-500 ${
+                            isExpired
+                              ? isWinner
+                                ? 'bg-emerald-500/15'
+                                : 'bg-slate-400/15'
+                              : o.voted_by_me
+                                ? 'bg-primary/15'
+                                : 'bg-primary/8'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+
+                        <div className="relative z-10 px-3.5 py-3 flex items-center justify-between gap-3 text-xs sm:text-[13px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isWinner ? (
+                              <Trophy className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : o.voted_by_me ? (
+                              <CheckCircle2 className={`w-4 h-4 shrink-0 ${isExpired ? 'text-text-secondary' : 'text-primary'}`} />
+                            ) : (
+                              <span
+                                className={`w-4 h-4 rounded-full border shrink-0 ${
+                                  isExpired ? 'border-slate-300' : 'border-border'
+                                }`}
+                              />
+                            )}
+                            <span
+                              className={`truncate ${
+                                isWinner
+                                  ? 'font-bold text-emerald-800 dark:text-emerald-300'
+                                  : o.voted_by_me
+                                    ? 'font-bold text-primary'
+                                    : isExpired
+                                      ? 'font-medium text-text-secondary'
+                                      : 'font-semibold text-text'
+                              }`}
+                            >
+                              {o.text}
+                            </span>
+                            {isWinner && (
+                              <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
+                                Leading
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                            <span className={`font-bold ${isWinner ? 'text-emerald-700 dark:text-emerald-300' : isExpired ? 'text-text-secondary' : 'text-text'}`}>
+                              {pct}%
+                            </span>
+                            <span className="text-[11px] text-text-secondary">
+                              ({o.votes_count})
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Card Footer: Creator & Schedule */}
+                <div className="pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-secondary">
+                  <span>
+                    By <strong className="font-semibold text-text/80">{poll.created_by_name || 'Admin'}</strong>
+                    {poll.createdAt ? ` • ${formatDate(poll.createdAt)}` : ''}
+                  </span>
+                  {poll.end_at ? (
+                    <span
+                      className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full border ${
+                        isExpired
+                          ? 'bg-rose-500/10 text-rose-600 border-rose-500/20'
+                          : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3 shrink-0" />
+                      {isExpired ? 'Ended:' : 'Ends:'} {formatDateTime(poll.end_at)}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     )
   }

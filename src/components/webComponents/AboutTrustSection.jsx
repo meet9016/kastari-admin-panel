@@ -4,19 +4,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { patternD3 } from '../../assets/kshatriya'
 import { assetUrl } from '../../lib/api'
 
-const DEFAULT_STATS = [
-  { value: 65250, suffix: '+', label: 'Number of Members' },
-  { value: 12000, suffix: '+', label: 'Patients Treated' },
-  { value: 500, suffix: '+', label: 'Programs & Events' },
-  { value: 70, suffix: '+', label: 'Number of Years' }
-]
-
-const DEFAULT_PARAGRAPHS = [
-  'Established in 1961, Shri Surat Kshatriya Samaj Trust has a rich legacy of community service, unity, and social development.',
-  'Over the years, the Trust has grown into a strong platform dedicated to bringing the community together. Continuing this successful journey, the Trust has taken a new initiative by introducing a website with the vision of bringing all community members, information, activities, and services under one roof.',
-  'The primary objective of this initiative is to strengthen community connections, promote unity, share important information, and make it easier for members to stay informed and connected through a single digital platform.'
-]
-
 function AnimatedCounter({ target }) {
   const safeTarget = Number.isFinite(Number(target)) ? Number(target) : 0
   const [value, setValue] = useState(0)
@@ -58,27 +45,33 @@ function AnimatedCounter({ target }) {
 }
 
 export default function AboutTrustSection({ aboutUs = null, siteConfig = {} }) {
-  const subtitle = aboutUs?.section_subtitle ?? 'About Me'
-  const title = aboutUs?.section_title ?? 'About Shri Surat Kshatriya Samaj Trust'
-  const imgSrc = aboutUs?.image ? assetUrl(aboutUs.image) : ''
+  if (!aboutUs) return null
+
+  const subtitle = aboutUs.section_subtitle || ''
+  const title = aboutUs.section_title || ''
+  const imgSrc = aboutUs.image ? assetUrl(aboutUs.image) : ''
   const accentColor =
     siteConfig?.primaryColor && siteConfig.primaryColor !== '#1565C0'
       ? siteConfig.primaryColor
       : undefined
 
   const paragraphs =
-    aboutUs?.description && String(aboutUs.description).trim()
+    aboutUs.description && String(aboutUs.description).trim()
       ? String(aboutUs.description)
           .split(/\n\s*\n/)
           .map((p) => p.trim())
           .filter(Boolean)
-      : DEFAULT_PARAGRAPHS
+      : []
 
-  const showStats = aboutUs?.show_stats !== undefined ? Boolean(aboutUs.show_stats) : true
-  const rawStats = Array.isArray(aboutUs?.stats) ? aboutUs.stats : DEFAULT_STATS
+  const showStats = aboutUs.show_stats !== undefined ? Boolean(aboutUs.show_stats) : true
+  const rawStats = Array.isArray(aboutUs.stats) ? aboutUs.stats : []
   const stats = rawStats
     .filter((s) => Number(s.status ?? 1) === 1 && s.label)
     .sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0))
+
+  if (!subtitle && !title && !imgSrc && paragraphs.length === 0 && (!showStats || stats.length === 0)) {
+    return null
+  }
 
   const gridCols =
     stats.length === 1
@@ -115,16 +108,20 @@ export default function AboutTrustSection({ aboutUs = null, siteConfig = {} }) {
                 {subtitle}
               </div>
             )}
-            <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.18] text-[#363F4B] mb-5">
-              {title}
-            </h2>
-            <div className="space-y-4 text-[16px] leading-[30px] text-[#414b5a]">
-              {paragraphs.map((para, idx) => (
-                <p key={idx} className="whitespace-pre-line">
-                  {para}
-                </p>
-              ))}
-            </div>
+            {title && (
+              <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.18] text-[#363F4B] mb-5">
+                {title}
+              </h2>
+            )}
+            {paragraphs.length > 0 && (
+              <div className="space-y-4 text-[16px] leading-[30px] text-[#414b5a]">
+                {paragraphs.map((para, idx) => (
+                  <p key={idx} className="whitespace-pre-line">
+                    {para}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

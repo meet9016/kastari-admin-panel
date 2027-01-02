@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useContext, useEffect, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   UserCheck,
   Plus,
@@ -11,12 +11,15 @@ import {
   Clock,
   AlertCircle,
   Eye,
-  Users
+  Users,
+  ChevronRight,
+  ChevronDown
 } from 'lucide-react'
 import api, { assetUrl, formatDate } from '../lib/api'
 import { MEMBER_ENDPOINTS } from '../utils/endpoints'
 import { confirm } from '../lib/confirm'
 import { toast } from '../lib/toast'
+import { buildMemberTree, flattenMemberTree } from '../utils/memberTree'
 import { AuthContext } from '../context/AuthContext'
 import { hasPermission } from '../lib/permissions'
 import Modal from '../components/Modal'
@@ -104,18 +107,23 @@ export default function MembersManager() {
 
   const [reviewModal, setReviewModal] = useState({ isOpen: false, member: null, action: 'view', remarks: '' })
   const [reviewing, setReviewing] = useState(false)
+  const [expandedHeads, setExpandedHeads] = useState(() => new Set())
+  const [treePage, setTreePage] = useState(1)
+  const [treeLimit, setTreeLimit] = useState(15)
 
   const fetchMembers = useCallback(async (page = pagination.currentPage, limit = pagination.limit) => {
     try {
       setLoading(true)
+      const isTreeTab = activeTab === 'all'
       const effectiveRegStatus = activeTab === 'approvals'
         ? (filters.registration_status || 'pending_review')
         : filters.registration_status
 
       const res = await api.get(MEMBER_ENDPOINTS.GET_LIST, {
         params: {
-          page,
-          limit,
+          page: isTreeTab ? 1 : page,
+          limit: isTreeTab ? 1000 : limit,
+          tree: isTreeTab ? 'true' : undefined,
           search: debouncedSearch || undefined,
           registration_status: effectiveRegStatus || undefined,
           status: filters.status !== '' ? filters.status : undefined,
@@ -140,8 +148,29 @@ export default function MembersManager() {
   }, [activeTab, debouncedSearch, filters.registration_status, filters.status, filters.gender, pagination.currentPage, pagination.limit])
 
   useEffect(() => {
+    setTreePage(1)
     fetchMembers(1, pagination.limit)
   }, [activeTab, debouncedSearch, filters.registration_status, filters.status, filters.gender])
+
+  const memberTree = useMemo(() => buildMemberTree(rows), [rows])
+
+  const toggleExpandHead = useCallback((key) => {
+    setExpandedHeads((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const treeTotalPages = Math.max(1, Math.ceil(memberTree.totalRoots / treeLimit))
+  const safeTreePage = Math.min(treePage, treeTotalPages)
+  const displayRows = useMemo(() => {
+    if (activeTab !== 'all') return rows
+    const start = (safeTreePage - 1) * treeLimit
+    const pageRoots = memberTree.roots.slice(start, start + treeLimit)
+    return flattenMemberTree(pageRoots, expandedHeads, Boolean(debouncedSearch.trim()))
+  }, [activeTab, rows, memberTree.roots, safeTreePage, treeLimit, expandedHeads, debouncedSearch])
 
   const openCreate = () => {
     setSelectedId('')
@@ -338,7 +367,7 @@ export default function MembersManager() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -411,21 +440,73 @@ export default function MembersManager() {
           {
             header: 'Member',
             key: 'member',
-            render: (row) => (
-              <div className="flex items-center gap-3 min-w-[200px]">
-                {row.profile_image ? (
-                  <img src={assetUrl(row.profile_image)} alt={row.full_name} className="w-10 h-10 rounded-full object-cover border border-border shrink-0" />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
-                    {(row.full_name || 'M').charAt(0).toUpperCase()}
+            render: (row) => {
+              const isTree = activeTab === 'all'
+              const depth = isTree ? (row._depth || 0) : 0
+              return (
+                <div className="flex items-center gap-2.5 min-w-[240px]">
+                  {isTree && depth > 0 && (
+                    <div className="flex items-center h-9 shrink-0" aria-hidden="true">
+                      {(row._branchGuides || []).map((drawLine, idx) => (
+                        <span key={idx} className="relative inline-block w-5 h-full">
+                          {drawLine && <span className="absolute left-2 top-0 bottom-0 w-px bg-slate-300" />}
+                        </span>
+                      ))}
+                      <span className="relative inline-block w-5 h-full">
+                        <span className={`absolute left-2 top-0 ${row._isLastChild ? 'h-1/2' : 'bottom-0'} w-px bg-slate-300`} />
+                        <span className="absolute left-2 top-1/2 w-3 h-px bg-slate-300" />
+                      </span>
+                    </div>
+                  )}
+                  {isTree && (
+                    row._hasChildren ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleExpandHead(row._treeKey)
+                        }}
+                        className="w-6 h-6 rounded-lg border border-border bg-card hover:bg-primary/10 hover:border-primary/40 hover:text-primary flex items-center justify-center text-text-secondary transition-colors cursor-pointer shrink-0"
+                        title={row._isExpanded ? 'Collapse family members' : 'Expand family members'}
+                      >
+                        {row._isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                      </button>
+                    ) : (
+                      depth === 0 && <span className="w-6 h-6 inline-block shrink-0" />
+                    )
+                  )}
+                  {row.profile_image ? (
+                    <img
+                      src={assetUrl(row.profile_image)}
+                      alt={row.full_name}
+                      className={`${depth === 0 ? 'w-10 h-10' : 'w-8 h-8'} rounded-full object-cover border border-border shrink-0`}
+                    />
+                  ) : (
+                    <div className={`${depth === 0 ? 'w-10 h-10 text-xs bg-primary/10 text-primary border-primary/20' : 'w-8 h-8 text-[11px] bg-slate-100 text-slate-600 border-slate-200'} rounded-full font-bold flex items-center justify-center border shrink-0`}>
+                      {(row.full_name || 'M').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className={`${depth === 0 ? 'font-semibold text-text' : 'font-semibold text-text/90 text-[13px]'} truncate`}>
+                        {row.full_name}
+                      </p>
+                      {isTree && row._hasChildren && depth === 0 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-700 border border-sky-500/20 text-[10px] font-bold whitespace-nowrap">
+                          Head • {row._totalDescendants} Member{row._totalDescendants > 1 ? 's' : ''}
+                        </span>
+                      )}
+                      {isTree && depth > 0 && row.relation && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 text-[10px] font-bold whitespace-nowrap">
+                          {row.relation}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-primary font-bold">ID: {row.member_id || '-'}</p>
                   </div>
-                )}
-                <div className="min-w-0">
-                  <p className="font-semibold text-text truncate">{row.full_name}</p>
-                  <p className="text-[11px] text-primary font-bold">ID: {row.member_id || '-'}</p>
                 </div>
-              </div>
-            )
+              )
+            }
           },
           {
             header: 'Contact',
@@ -516,21 +597,47 @@ export default function MembersManager() {
             )
           }
         ]}
-        data={rows}
+        data={displayRows}
         keyField="id"
         loading={loading}
-        pagination={{
-          currentPage: pagination.currentPage,
-          totalPages: pagination.totalPages,
-          total: pagination.total,
-          limit: pagination.limit,
-          loading,
-          onPageChange: (next) => {
-            const target = typeof next === 'function' ? next(pagination.currentPage) : next
-            fetchMembers(target, pagination.limit)
-          },
-          onLimitChange: (newLimit) => fetchMembers(1, newLimit)
-        }}
+        rowClassName={(row) =>
+          activeTab === 'all'
+            ? row._depth > 0
+              ? 'bg-slate-50/70 hover:bg-slate-100/80'
+              : row._hasChildren && row._isExpanded
+                ? 'bg-primary/[0.03] hover:bg-primary/[0.06]'
+                : ''
+            : ''
+        }
+        pagination={
+          activeTab === 'all'
+            ? {
+                currentPage: safeTreePage,
+                totalPages: treeTotalPages,
+                total: memberTree.totalRoots,
+                limit: treeLimit,
+                loading,
+                onPageChange: (next) => {
+                  setTreePage((prev) => (typeof next === 'function' ? next(prev) : next))
+                },
+                onLimitChange: (newLimit) => {
+                  setTreeLimit(newLimit)
+                  setTreePage(1)
+                }
+              }
+            : {
+                currentPage: pagination.currentPage,
+                totalPages: pagination.totalPages,
+                total: pagination.total,
+                limit: pagination.limit,
+                loading,
+                onPageChange: (next) => {
+                  const target = typeof next === 'function' ? next(pagination.currentPage) : next
+                  fetchMembers(target, pagination.limit)
+                },
+                onLimitChange: (newLimit) => fetchMembers(1, newLimit)
+              }
+        }
         emptyState={{
           icon: UserCheck,
           title: activeTab === 'approvals' ? 'No Pending Registrations' : 'No Members Found',

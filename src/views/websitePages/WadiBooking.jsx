@@ -27,10 +27,36 @@ import { confirm } from '../../lib/confirm'
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
 const SLOT_OPTIONS = [
-  { value: 'Full Day', label: 'Full Day (08:00 AM - 12:00 AM)' },
-  { value: 'Morning', label: 'Morning (08:00 AM - 02:00 PM)' },
-  { value: 'Evening', label: 'Evening (04:00 PM - 12:00 AM)' }
+  { value: 'Full Day', label: 'Full Day (08:00 AM - 12:00 AM)', short: 'Full Day' },
+  { value: 'Morning', label: 'Half Day / Morning (08:00 AM - 02:00 PM)', short: 'Half Day' },
+  { value: 'Evening', label: 'Evening (04:00 PM - 12:00 AM)', short: 'Evening' }
 ]
+
+const formatSlotLabel = (slot) => {
+  if (slot === 'Morning') return 'Half Day (Morning)'
+  if (slot === 'Evening') return 'Evening'
+  return slot || 'Full Day'
+}
+
+const formatSlotShort = (slot) => {
+  if (slot === 'Morning') return 'Half Day'
+  if (slot === 'Evening') return 'Evening'
+  return slot || 'Full Day'
+}
+
+const formatDateTime = (val) => {
+  if (!val) return ''
+  const d = new Date(val)
+  if (isNaN(d.getTime())) return ''
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  })
+}
 
 const EVENT_TYPES = [
   'Wedding',
@@ -114,8 +140,9 @@ export default function WadiBooking() {
   const [myBookings, setMyBookings] = useState([])
   const [loadingMyBookings, setLoadingMyBookings] = useState(false)
 
-  // Booking Modal state
-  const [selectedDate, setSelectedDate] = useState('')
+  // Multi-date selection & Booking Modal state
+  const [selectedDates, setSelectedDates] = useState([])
+  const [dateSlots, setDateSlots] = useState({})
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState({})
@@ -211,7 +238,10 @@ export default function WadiBooking() {
       const isPast = dateStr < todayStr
       const isBooked = Boolean(info.is_fully_booked)
       const isPartial = !isBooked && Array.isArray(info.booked_slots) && info.booked_slots.length > 0
-      const myPending = (info.my_bookings || []).some((b) => b.status === 'pending')
+      const myPendingBookings = isAuthenticated
+        ? (info.my_bookings || []).filter((b) => b.status === 'pending')
+        : []
+      const myPending = myPendingBookings.length > 0
       const myApprovedBookings = isAuthenticated
         ? (info.my_bookings || []).filter((b) => b.status === 'approved')
         : []
@@ -227,6 +257,7 @@ export default function WadiBooking() {
         isPartial,
         bookedSlots: info.booked_slots || [],
         myPending,
+        myPendingBookings,
         myApproved,
         myApprovedBookings,
         isAvailable: !isPast && !isBooked
@@ -253,21 +284,48 @@ export default function WadiBooking() {
       return
     }
 
-    const bookedSlots = cell.bookedSlots || []
-    let defaultSlot = 'Full Day'
-    if (bookedSlots.includes('Morning') && !bookedSlots.includes('Evening')) {
-      defaultSlot = 'Evening'
-    } else if (bookedSlots.includes('Evening') && !bookedSlots.includes('Morning')) {
-      defaultSlot = 'Morning'
+    setSelectedDates((prev) => {
+      if (prev.includes(cell.dateStr)) {
+        return prev.filter((d) => d !== cell.dateStr)
+      }
+      if (prev.length >= 7) {
+        toast.warning('You can select up to 7 dates at once.')
+        return prev
+      }
+      return [...prev, cell.dateStr].sort()
+    })
+  }
+
+  const openBookingModal = () => {
+    if (selectedDates.length === 0) {
+      toast.error('Please select at least one date on the calendar.')
+      return
+    }
+    if (!isAuthenticated) {
+      toast.error('Please login first to book a Wadi slot.')
+      router.push('/login?redirect=/book-wadi')
+      return
     }
 
-    setSelectedDate(cell.dateStr)
+    const initialSlots = {}
+    selectedDates.forEach((d) => {
+      const taken = datesMap[d]?.booked_slots || []
+      if (taken.includes('Morning') && !taken.includes('Evening')) {
+        initialSlots[d] = 'Evening'
+      } else if (taken.includes('Evening') && !taken.includes('Morning')) {
+        initialSlots[d] = 'Morning'
+      } else {
+        initialSlots[d] = 'Full Day'
+      }
+    })
+    setDateSlots(initialSlots)
+
     setFormErrors({})
     setBookingForm({
       user_name: user?.name || user?.full_name || '',
       user_mobile: user?.mobile_number || user?.number || '',
       user_email: user?.email || '',
-      slot: defaultSlot,
+      slot: 'Full Day',
       event_type: 'Wedding',
       guests_count: '',
       notes: '',
@@ -290,7 +348,9 @@ export default function WadiBooking() {
     if (!cleanMobile || !/^\+?\d{10,15}$/.test(cleanMobile)) {
       errors.user_mobile = 'Please enter a valid 10-digit mobile number.'
     }
-    if (!bookingForm.slot) errors.slot = 'Please select a slot.'
+    if (selectedDates.length === 0) {
+      errors.slot = 'Please select at least one date.'
+    }
     if (!bookingForm.event_type) errors.event_type = 'Please select an occasion.'
     if (!bookingForm.agreed) errors.agreed = 'Please accept the booking rules & instructions.'
 
@@ -302,21 +362,85 @@ export default function WadiBooking() {
     setSubmitting(true)
     setFormErrors({})
     try {
-      const res = await memberApi.post(BOOKING_ENDPOINTS.CREATE, {
-        place_id: selectedPlace?.id,
-        booking_date: selectedDate,
-        slot: bookingForm.slot,
+      const basePayload = {
+        place_id: selectedPlace?.id || selectedPlaceId,
         event_type: bookingForm.event_type,
         guests_count: bookingForm.guests_count ? Number(bookingForm.guests_count) : 0,
         notes: bookingForm.notes.trim(),
         user_name: bookingForm.user_name.trim(),
         user_mobile: cleanMobile,
         user_email: bookingForm.user_email.trim()
+      }
+
+      const bookingItems = selectedDates.map((d) => ({
+        date: d,
+        slot: dateSlots[d] || 'Full Day'
+      }))
+
+      // Send booking_items in a single request (supported by updated backend)
+      const res = await memberApi.post(BOOKING_ENDPOINTS.CREATE, {
+        ...basePayload,
+        booking_date: bookingItems[0].date,
+        booking_items: bookingItems,
+        slot: bookingItems[0].slot
       })
 
-      toast.success(res.data?.message || 'Booking request sent to Admin for approval!')
+      const createdData = res.data?.data
+      const createdList = Array.isArray(createdData)
+        ? [...createdData]
+        : createdData && typeof createdData === 'object'
+          ? [createdData]
+          : []
+      let successMsg = res.data?.message || 'Booking request sent to Admin for approval!'
+
+      // Compatibility fallback: if remote API (e.g. Render) hasn't deployed multi-date
+      // booking_items support yet, it saves only the first date. Submit remaining dates sequentially.
+      if (bookingItems.length > 1 && createdList.length < bookingItems.length) {
+        const createdDates = new Set(createdList.map((b) => b?.booking_date).filter(Boolean))
+        if (createdDates.size === 0 && createdList.length > 0) {
+          createdDates.add(bookingItems[0].date)
+        }
+        const remaining = bookingItems.filter((item) => !createdDates.has(item.date))
+        const failed = []
+
+        for (const item of remaining) {
+          try {
+            const extraRes = await memberApi.post(
+              BOOKING_ENDPOINTS.CREATE,
+              {
+                ...basePayload,
+                booking_date: item.date,
+                slot: item.slot
+              },
+              { skipErrorToast: true }
+            )
+            const extra = extraRes.data?.data
+            if (Array.isArray(extra)) createdList.push(...extra)
+            else if (extra && typeof extra === 'object') createdList.push(extra)
+          } catch (extraErr) {
+            failed.push({
+              date: item.date,
+              message: extraErr.response?.data?.message || extraErr.message || 'Failed'
+            })
+          }
+        }
+
+        const codes = createdList.map((b) => b?.booking_code).filter(Boolean).join(', ')
+        if (failed.length > 0) {
+          toast.warning(
+            `Submitted ${createdList.length}/${bookingItems.length} dates${codes ? ` (${codes})` : ''}. Could not book: ${failed.map((f) => `${formatReadableDate(f.date)} (${f.message})`).join(', ')}`
+          )
+          successMsg = ''
+        } else {
+          successMsg = `Booking request submitted for ${createdList.length} days${codes ? ` (${codes})` : ''}! Waiting for admin approval.`
+        }
+      }
+
+      if (successMsg) toast.success(successMsg)
       setIsModalOpen(false)
-      await Promise.all([fetchAvailability(selectedPlace?.id, month), fetchMyBookings()])
+      setSelectedDates([])
+      setDateSlots({})
+      await Promise.all([fetchAvailability(selectedPlace?.id || selectedPlaceId, month), fetchMyBookings()])
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Unable to submit booking request.'
       if (!err.isToastShown) toast.error(msg)
@@ -349,11 +473,6 @@ export default function WadiBooking() {
       router.replace(pathname)
     }
   }
-
-  const selectedDateBookedSlots = useMemo(() => {
-    if (!selectedDate) return []
-    return datesMap[selectedDate]?.booked_slots || []
-  }, [selectedDate, datesMap])
 
   const pendingCount = myBookings.filter((b) => b.status === 'pending').length
 
@@ -403,7 +522,10 @@ export default function WadiBooking() {
             <select
               id="wadi-place-select"
               value={selectedPlaceId}
-              onChange={(e) => setSelectedPlaceId(e.target.value)}
+              onChange={(e) => {
+                setSelectedPlaceId(e.target.value)
+                setSelectedDates([])
+              }}
               className="w-full flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-[#000046] focus:ring-2 focus:ring-[#000046]/15"
             >
               {places.length === 0 ? (
@@ -490,6 +612,34 @@ export default function WadiBooking() {
                 </div>
               </div>
 
+              {/* Legend Bar (Top) */}
+              <div className="mb-5 px-4 py-2.5 rounded-lg bg-slate-50 border border-slate-100 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
+                  <span>Slot Available</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#000046] inline-block" />
+                  <span>Selected</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" />
+                  <span>Pending (Your Request)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
+                  <span>Your Booking</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block" />
+                  <span>Slot Not Available</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 inline-block" />
+                  <span>Not Available</span>
+                </div>
+              </div>
+
               {/* Weekday Headers */}
               <div className="grid grid-cols-7 gap-2 sm:gap-3 mb-2">
                 {WEEKDAYS.map((day) => (
@@ -520,25 +670,43 @@ export default function WadiBooking() {
                       )
                     }
 
+                    const isSelected = selectedDates.includes(cell.dateStr)
+
                     const baseClass =
                       'w-full h-20 sm:h-24 lg:h-28 rounded-lg border p-2.5 sm:p-3.5 flex flex-col justify-between text-left transition-all relative'
 
                     let stateClass = 'bg-white border-slate-200 hover:border-[#000046] hover:shadow-sm cursor-pointer'
                     let dotClass = 'bg-emerald-500'
-                    let statusTitle = 'Slot Available - Click to book'
+                    let statusTitle = 'Slot Available - Click to select'
 
                     if (cell.isPast) {
-                      stateClass = 'bg-slate-100/90 border-slate-200/80 text-slate-400 cursor-not-allowed'
+                      stateClass = 'bg-slate-100/80 border-slate-200/80 text-slate-400 cursor-not-allowed'
                       dotClass = 'bg-slate-400'
                       statusTitle = 'Not Available (Past date)'
+                    } else if (cell.isBooked && cell.myApproved) {
+                      stateClass = 'bg-emerald-50 border-emerald-300 text-emerald-900 cursor-not-allowed'
+                      dotClass = 'bg-emerald-600'
+                      statusTitle = `Your Approved Booking: ${cell.myApprovedBookings.map((b) => formatSlotLabel(b.slot)).join(', ')}`
                     } else if (cell.isBooked) {
-                      stateClass = 'bg-rose-50 border-rose-200 text-rose-700 cursor-not-allowed'
+                      stateClass = 'bg-rose-50/80 border-rose-200 text-rose-700 cursor-not-allowed'
                       dotClass = 'bg-rose-500'
                       statusTitle = 'Slot Not Available (Approved Booking)'
+                    } else if (isSelected) {
+                      stateClass = 'bg-[#000046]/10 border-[#000046] ring-2 ring-[#000046]/25 text-[#000046] shadow-sm cursor-pointer'
+                      dotClass = 'bg-[#000046]'
+                      statusTitle = 'Selected — click again to unselect'
+                    } else if (cell.myApproved) {
+                      stateClass = 'bg-emerald-50/80 border-emerald-300 text-emerald-900 hover:border-[#000046] cursor-pointer'
+                      dotClass = 'bg-emerald-600'
+                      statusTitle = `Your Booking: ${cell.myApprovedBookings.map((b) => formatSlotLabel(b.slot)).join(', ')} | Other slot available`
+                    } else if (cell.myPending) {
+                      stateClass = 'bg-amber-50/80 border-amber-300 text-amber-900 hover:border-[#000046] cursor-pointer'
+                      dotClass = 'bg-amber-500'
+                      statusTitle = `Pending: ${cell.myPendingBookings.map((b) => formatSlotLabel(b.slot)).join(', ')}`
                     } else if (cell.isPartial) {
-                      stateClass = 'bg-amber-50/70 border-amber-200 hover:border-[#000046] cursor-pointer'
+                      stateClass = 'bg-sky-50/50 border-sky-200 text-slate-800 hover:border-[#000046] cursor-pointer'
                       dotClass = 'bg-emerald-500'
-                      statusTitle = `Booked: ${cell.bookedSlots.join(', ')} | Other slot available`
+                      statusTitle = `Booked: ${cell.bookedSlots.map(formatSlotLabel).join(', ')} | Other slot available`
                     }
 
                     const ownBookedNotes = isAuthenticated ? (cell.myApprovedBookings || []) : []
@@ -583,29 +751,48 @@ export default function WadiBooking() {
                             <span className="text-xs sm:text-sm font-semibold">
                               {cell.day}
                             </span>
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+                            {isSelected ? (
+                              <CheckCircle2 className="w-4 h-4 text-[#000046] shrink-0" />
+                            ) : (
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+                            )}
                           </div>
 
-                          <div className="hidden sm:flex flex-col gap-0.5">
-                            {cell.isBooked && (
-                              <span className="text-[10px] font-semibold text-rose-600 truncate">
+                          <div className="flex flex-col gap-0.5 w-full min-w-0">
+                            {isSelected && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-[#000046] text-white text-[9px] sm:text-[10px] font-bold truncate w-fit">
+                                Selected
+                              </span>
+                            )}
+                            {cell.isBooked && !cell.myApproved && (
+                              <span className="text-[9px] sm:text-[10px] font-semibold text-rose-600 truncate">
                                 Booked
                               </span>
                             )}
-                            {cell.isPartial && (
-                              <span className="text-[10px] font-semibold text-amber-700 truncate">
-                                {cell.bookedSlots.join(', ')} Taken
+                            {cell.isPartial && !cell.myApproved && (
+                              <span className="hidden sm:inline text-[10px] font-semibold text-sky-700 truncate">
+                                {cell.bookedSlots.map(formatSlotShort).join(', ')} Taken
                               </span>
                             )}
                             {!cell.isBooked && !cell.isPast && cell.myPending && (
-                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold truncate">
-                                Pending
-                              </span>
+                              cell.myPendingBookings.map((b) => (
+                                <span
+                                  key={b.id}
+                                  className="inline-block px-1.5 py-0.5 rounded bg-amber-100 border border-amber-200 text-amber-800 text-[9px] sm:text-[10px] font-semibold truncate max-w-full"
+                                >
+                                  Pending<span className="hidden sm:inline"> • {formatSlotShort(b.slot)}</span>
+                                </span>
+                              ))
                             )}
                             {cell.myApproved && (
-                              <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold truncate">
-                                Your Booking
-                              </span>
+                              cell.myApprovedBookings.map((b) => (
+                                <span
+                                  key={b.id}
+                                  className="inline-block px-1.5 py-0.5 rounded bg-emerald-100 border border-emerald-200 text-emerald-800 text-[9px] sm:text-[10px] font-semibold truncate max-w-full"
+                                >
+                                  Booked<span className="hidden sm:inline"> • {formatSlotShort(b.slot)}</span>
+                                </span>
+                              ))
                             )}
                           </div>
                         </button>
@@ -636,22 +823,56 @@ export default function WadiBooking() {
                 </div>
               )}
 
-              {/* Legend */}
-              <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-5 sm:gap-8 text-xs text-slate-600">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-xs bg-emerald-500 inline-block" />
-                  <span>Slot Available</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-xs bg-rose-500 inline-block" />
-                  <span>Slot Not Available</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-xs bg-slate-400 inline-block" />
-                  <span>Not Available</span>
-                </div>
+              {/* Hint */}
+              <div className="mt-5 pt-3 border-t border-slate-100">
+                <p className="text-center text-[11px] sm:text-xs text-slate-500">
+                  Tip: Click one or more green dates on the calendar to book single or multiple days together (max 7 dates).
+                </p>
               </div>
             </div>
+
+            {/* Sticky Bottom Bar for Selected Dates */}
+            {selectedDates.length > 0 && (
+              <div className="sticky bottom-4 z-30 bg-white border border-[#000046]/25 rounded-2xl shadow-[0_12px_36px_rgba(0,0,70,0.16)] p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-slide-up">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="text-xs font-bold text-[#000046] shrink-0">
+                    {selectedDates.length} Date{selectedDates.length > 1 ? 's' : ''} Selected:
+                  </span>
+                  {selectedDates.map((d) => (
+                    <span
+                      key={d}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#000046]/10 text-[#000046] text-xs font-semibold"
+                    >
+                      <span>{formatReadableDate(d)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDates((prev) => prev.filter((x) => x !== d))}
+                        className="hover:text-rose-600 cursor-pointer"
+                        title="Remove date"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDates([])}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openBookingModal}
+                    className="px-5 py-2 rounded-xl bg-[#000046] hover:bg-[#0c0c66] text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+                  >
+                    Book {selectedDates.length} Date{selectedDates.length > 1 ? 's' : ''} →
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Booking Instructions Card */}
             <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -780,9 +1001,15 @@ export default function WadiBooking() {
                         </div>
                         <p className="text-xs text-slate-600">
                           <span className="font-semibold">Date:</span> {formatReadableDate(item.booking_date)} &bull;{' '}
-                          <span className="font-semibold">Slot:</span> {item.slot} &bull;{' '}
+                          <span className="font-semibold">Slot:</span>{' '}
+                          <span className="font-semibold text-[#000046]">{formatSlotLabel(item.slot)}</span> &bull;{' '}
                           <span className="font-semibold">Occasion:</span> {item.event_type}
                         </p>
+                        {item.createdAt ? (
+                          <p className="text-[11px] text-slate-400">
+                            Requested on: {formatDateTime(item.createdAt)}
+                          </p>
+                        ) : null}
                         {item.admin_remarks ? (
                           <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 mt-1">
                             <span className="font-semibold text-slate-700">Admin Note:</span> {item.admin_remarks}
@@ -811,12 +1038,12 @@ export default function WadiBooking() {
       {/* BOOKING REQUEST MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-in">
+          <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-in">
             <div className="bg-[#000046] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white !font-sans">Book Wadi Slot</h3>
                 <p className="text-xs text-white/80 mt-0.5">
-                  {selectedPlace?.name} &bull; {formatReadableDate(selectedDate)}
+                  {selectedPlace?.name} &bull; {selectedDates.length} Date{selectedDates.length > 1 ? 's' : ''} Selected
                 </p>
               </div>
               <button
@@ -829,6 +1056,93 @@ export default function WadiBooking() {
             </div>
 
             <form onSubmit={handleSubmitBooking} noValidate className="p-5 sm:p-6 space-y-3.5 max-h-[80vh] overflow-y-auto">
+              {/* Per-Date Slot Selection */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Select Slot for Each Date <span className="text-rose-500">*</span>
+                  </label>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {selectedDates.length} date{selectedDates.length > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {selectedDates.map((d) => {
+                    const takenSlots = datesMap[d]?.booked_slots || []
+                    const chosen = dateSlots[d] || 'Full Day'
+                    return (
+                      <div
+                        key={d}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CalendarIcon className="w-3.5 h-3.5 text-[#000046] shrink-0" />
+                          <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
+                            {formatReadableDate(d)}
+                          </span>
+                          {takenSlots.length > 0 && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 truncate">
+                              {takenSlots.join(', ')} booked
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {SLOT_OPTIONS.map((opt) => {
+                            const conflict =
+                              takenSlots.includes('Full Day') ||
+                              takenSlots.includes(opt.value) ||
+                              (opt.value === 'Full Day' && takenSlots.length > 0)
+                            const active = chosen === opt.value
+                            const shortLabel = opt.short || opt.value
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                disabled={conflict}
+                                onClick={() => setDateSlots((prev) => ({ ...prev, [d]: opt.value }))}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                                  conflict
+                                    ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed line-through'
+                                    : active
+                                      ? 'bg-[#000046] text-white border-[#000046] shadow-xs cursor-pointer'
+                                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#000046] cursor-pointer'
+                                }`}
+                                title={conflict ? `${opt.value} already booked` : opt.label}
+                              >
+                                {shortLabel}
+                              </button>
+                            )
+                          })}
+                          {selectedDates.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedDates((prev) => prev.filter((x) => x !== d))
+                                setDateSlots((prev) => {
+                                  const next = { ...prev }
+                                  delete next[d]
+                                  return next
+                                })
+                              }}
+                              className="ml-1 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              title="Remove date"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                {formErrors.slot && (
+                  <p className="text-xs text-rose-600 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formErrors.slot}</span>
+                  </p>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -875,58 +1189,24 @@ export default function WadiBooking() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Time Slot <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={bookingForm.slot}
-                    onChange={(e) => {
-                      setBookingForm((prev) => ({ ...prev, slot: e.target.value }))
-                      setFormErrors((prev) => ({ ...prev, slot: '' }))
-                    }}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#000046] bg-white"
-                  >
-                    {SLOT_OPTIONS.map((opt) => {
-                      const conflict =
-                        selectedDateBookedSlots.includes('Full Day') ||
-                        selectedDateBookedSlots.includes(opt.value) ||
-                        (opt.value === 'Full Day' && selectedDateBookedSlots.length > 0)
-                      return (
-                        <option key={opt.value} value={opt.value} disabled={conflict}>
-                          {opt.label}{conflict ? ' (Booked)' : ''}
-                        </option>
-                      )
-                    })}
-                  </select>
-                  {formErrors.slot && (
-                    <p className="mt-1 text-xs text-rose-600 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>{formErrors.slot}</span>
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Event / Occasion <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={bookingForm.event_type}
-                    onChange={(e) => {
-                      setBookingForm((prev) => ({ ...prev, event_type: e.target.value }))
-                      setFormErrors((prev) => ({ ...prev, event_type: '' }))
-                    }}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#000046] bg-white"
-                  >
-                    {EVENT_TYPES.map((evt) => (
-                      <option key={evt} value={evt}>
-                        {evt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Event / Occasion <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={bookingForm.event_type}
+                  onChange={(e) => {
+                    setBookingForm((prev) => ({ ...prev, event_type: e.target.value }))
+                    setFormErrors((prev) => ({ ...prev, event_type: '' }))
+                  }}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#000046] bg-white"
+                >
+                  {EVENT_TYPES.map((evt) => (
+                    <option key={evt} value={evt}>
+                      {evt}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1007,7 +1287,13 @@ export default function WadiBooking() {
                   className="px-5 py-2 rounded-lg bg-[#000046] hover:bg-[#0c0c66] text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  <span>{submitting ? 'Submitting...' : 'Submit Booking Request'}</span>
+                  <span>
+                    {submitting
+                      ? 'Submitting...'
+                      : selectedDates.length > 1
+                        ? `Submit ${selectedDates.length} Dates Booking Request`
+                        : 'Submit Booking Request'}
+                  </span>
                 </button>
               </div>
             </form>

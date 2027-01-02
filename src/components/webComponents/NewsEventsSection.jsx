@@ -4,37 +4,6 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Calendar, MapPin, X } from 'lucide-react'
 import { assetUrl } from '../../lib/api'
-import { blog1, blog2, blog3 } from '../../assets/kshatriya'
-
-const DEFAULT_NEWS = [
-  {
-    id: 'def-news-1',
-    title: 'Understanding the Basics of Therapy',
-    date: '2026-01-28',
-    image: blog1,
-    isLocalAsset: true,
-    category: 'News',
-    description: ''
-  },
-  {
-    id: 'def-news-2',
-    title: 'Key Benefits of Professional Counseling in 2026',
-    date: '2026-01-26',
-    image: blog2,
-    isLocalAsset: true,
-    category: 'News',
-    description: ''
-  },
-  {
-    id: 'def-news-3',
-    title: 'Debunking Common Therapy Myths',
-    date: '2026-01-20',
-    image: blog3,
-    isLocalAsset: true,
-    category: 'News',
-    description: ''
-  }
-]
 
 export const formatNewsDate = (value) => {
   if (!value) return ''
@@ -49,7 +18,9 @@ export const formatNewsDate = (value) => {
 export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, showAllItems = false }) {
   const [selectedItem, setSelectedItem] = useState(null)
 
-  const items = Array.isArray(newsEvents) && newsEvents.length > 0 ? newsEvents : DEFAULT_NEWS
+  const items = Array.isArray(newsEvents) ? newsEvents : []
+  if (items.length === 0 && !showAllItems) return null
+
   const visibleItems = showAllItems ? items : items.slice(0, 4)
 
   return (
@@ -57,12 +28,16 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, sh
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
           <div>
-            <div className="ks-subtitle text-[13px] sm:text-[14px]">
-              {siteConfig.news_subtitle || 'From the Media'}
-            </div>
-            <h2 className="text-4xl sm:text-5xl lg:text-[52px] leading-tight text-[#363F4B]">
-              {siteConfig.news_title || 'Latest News & Events'}
-            </h2>
+            {siteConfig.news_subtitle && (
+              <div className="ks-subtitle text-[13px] sm:text-[14px]">
+                {siteConfig.news_subtitle}
+              </div>
+            )}
+            {siteConfig.news_title && (
+              <h2 className="text-4xl sm:text-5xl lg:text-[52px] leading-tight text-[#363F4B]">
+                {siteConfig.news_title}
+              </h2>
+            )}
           </div>
 
           {!showAllItems && (
@@ -78,11 +53,14 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, sh
           )}
         </div>
 
+        {visibleItems.length === 0 ? (
+          <div className="bg-white rounded-2xl p-12 text-center border border-slate-100 text-[16px] text-[#414b5a]">
+            No news or events published yet.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {visibleItems.map((item, idx) => {
-            const imgSrc = item.isLocalAsset
-              ? item.image
-              : (item.image ? assetUrl(item.image) : blog1)
+            const imgSrc = item.image ? assetUrl(item.image) : ''
 
             return (
               <article
@@ -97,11 +75,15 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, sh
                 }}
               >
                 <div className="rounded-[10px] overflow-hidden bg-white aspect-[4/3] flex items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-slate-100/80 transition-shadow duration-300 group-hover:shadow-md">
-                  <img
-                    src={imgSrc}
-                    alt={item.title}
-                    className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
-                  />
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={item.title}
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
+                    />
+                  ) : (
+                    <Calendar className="w-10 h-10 text-slate-300" />
+                  )}
                 </div>
                 <div className="pt-5 px-2">
                   {item.date && (
@@ -117,6 +99,7 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, sh
             )
           })}
         </div>
+        )}
       </div>
 
       {selectedItem && (
@@ -131,7 +114,7 @@ export default function NewsEventsSection({ newsEvents = [], siteConfig = {}, sh
             {selectedItem.image && (
               <div className="bg-slate-50 flex items-center justify-center max-h-[55vh] overflow-hidden shrink-0">
                 <img
-                  src={selectedItem.isLocalAsset ? selectedItem.image : assetUrl(selectedItem.image)}
+                  src={assetUrl(selectedItem.image)}
                   alt={selectedItem.title}
                   className="max-h-[55vh] w-auto object-contain"
                 />

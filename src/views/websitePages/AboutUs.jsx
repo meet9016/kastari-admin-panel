@@ -6,33 +6,6 @@ import { ChevronRight } from 'lucide-react'
 import { useWebData } from '../../components/webComponents/WebLayout'
 import AboutTrustSection from '../../components/webComponents/AboutTrustSection'
 
-const DEFAULT_PRINCIPLES = [
-  {
-    _id: 'def-mission',
-    title: 'Our Mission',
-    content:
-      'To serve society with dedication, unity, and commitment by promoting education, healthcare, social welfare, and community development while supporting every member.',
-    order: 1,
-    status: 1
-  },
-  {
-    _id: 'def-vision',
-    title: 'Our Vision',
-    content:
-      'To build a strong, united, and progressive community where everyone enjoys equal opportunities, social harmony, respect, and a brighter future.',
-    order: 2,
-    status: 1
-  },
-  {
-    _id: 'def-values',
-    title: 'Our Values',
-    content:
-      'We believe in unity, integrity, equality, respect, and selfless service while preserving our cultural heritage and working together for the progress and well-being of society.',
-    order: 3,
-    status: 1
-  }
-]
-
 export default function AboutUs() {
   const { siteConfig = {}, aboutUs = null, loading = false } = useWebData() || {}
   const [activeIndex, setActiveIndex] = useState(0)
@@ -42,18 +15,17 @@ export default function AboutUs() {
       ? siteConfig.primaryColor
       : '#eaa68b'
 
-  const heroSubtitle = aboutUs?.hero_subtitle ?? 'What Do We'
-  const heroTitle = aboutUs?.hero_title ?? 'About Us'
-  const breadcrumbLabel = aboutUs?.hero_breadcrumb_label ?? 'About Us'
+  const heroSubtitle = aboutUs?.hero_subtitle || ''
+  const heroTitle = aboutUs?.hero_title || 'About Us'
+  const breadcrumbLabel = aboutUs?.hero_breadcrumb_label || heroTitle
 
   const showPrinciples =
     aboutUs?.show_principles !== undefined ? Boolean(aboutUs.show_principles) : true
-  const principlesSubtitle = aboutUs?.principles_subtitle ?? 'About Our Practice'
-  const principlesTitle =
-    aboutUs?.principles_title ?? 'Our Guiding Principles – Mission, Vision & Values'
+  const principlesSubtitle = aboutUs?.principles_subtitle || ''
+  const principlesTitle = aboutUs?.principles_title || ''
 
   const principles = useMemo(() => {
-    const raw = Array.isArray(aboutUs?.principles) ? aboutUs.principles : DEFAULT_PRINCIPLES
+    const raw = Array.isArray(aboutUs?.principles) ? aboutUs.principles : []
     return raw
       .filter((p) => Number(p.status ?? 1) === 1 && p.title)
       .sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0))
@@ -106,7 +78,17 @@ export default function AboutUs() {
       </section>
 
       {/* Main About Section + Animated Stats Counters */}
-      <AboutTrustSection aboutUs={aboutUs} siteConfig={siteConfig} />
+      {!loading && !aboutUs ? (
+        <section className="py-16 bg-white">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-[#f8f9fb] p-12 text-center text-[#414b5a] text-[16px]">
+              No About Us content has been added yet.
+            </div>
+          </div>
+        </section>
+      ) : (
+        <AboutTrustSection aboutUs={aboutUs} siteConfig={siteConfig} />
+      )}
 
       {/* Guiding Principles Tabs Section (Mission, Vision & Values) */}
       {showPrinciples && principles.length > 0 && (

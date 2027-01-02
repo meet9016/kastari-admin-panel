@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { toast } from './toast'
+import { getLoaderLabel, startGlobalLoader, stopGlobalLoader } from './globalLoader'
 
 const resolveApiBase = () => {
   if (process.env.NEXT_PUBLIC_API_BASE) return process.env.NEXT_PUBLIC_API_BASE
@@ -57,7 +58,14 @@ export const memberApi = axios.create({
   transitional: { clarifyTimeoutError: true }
 })
 
-const setupInterceptors = (axiosInstance) => {
+const setupInterceptors = (axiosInstance, trackLoader = false) => {
+  const stopIfTracked = (config) => {
+    if (trackLoader && config?.__loaderTracked) {
+      config.__loaderTracked = false
+      stopGlobalLoader()
+    }
+  }
+
   axiosInstance.interceptors.request.use(
     (config) => {
       if (typeof window !== 'undefined') {
@@ -75,14 +83,27 @@ const setupInterceptors = (axiosInstance) => {
           delete config.headers['content-type']
         }
       }
+      if (trackLoader && !config.silent && !config.skipLoader) {
+        config.__loaderTracked = true
+        const method = String(config.method || 'get').toLowerCase()
+        const isMutation = method === 'post' || method === 'put' || method === 'patch' || method === 'delete'
+        startGlobalLoader(config.loaderText || getLoaderLabel(method), isMutation || Boolean(config.forceLoader))
+      }
       return config
     },
-    (error) => Promise.reject(error)
+    (error) => {
+      stopIfTracked(error?.config)
+      return Promise.reject(error)
+    }
   )
 
   axiosInstance.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      stopIfTracked(response?.config)
+      return response
+    },
     (error) => {
+      stopIfTracked(error?.config)
       if (error.response?.status === 401) {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('auth_token')
@@ -105,8 +126,8 @@ const setupInterceptors = (axiosInstance) => {
   )
 }
 
-setupInterceptors(api)
-setupInterceptors(memberApi)
+setupInterceptors(api, true)
+setupInterceptors(memberApi, false)
 
 export const formatDate = (val) => {
   if (!val) return '-'

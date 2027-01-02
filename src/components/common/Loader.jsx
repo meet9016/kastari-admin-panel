@@ -36,7 +36,7 @@ export default function Loader({ fullScreen = false, text = "Loading..." }) {
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-fade-in">
+      <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/35 backdrop-blur-[2px] animate-fade-in">
         {loaderContent}
       </div>
     )

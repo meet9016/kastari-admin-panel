@@ -2,7 +2,7 @@
 
 import React, { useContext, useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, Sparkles, KeyRound, ChevronDown, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2, Menu, ExternalLink } from 'lucide-react'
+import { LogOut, Sparkles, KeyRound, ChevronDown, Eye, EyeOff, CheckCircle2, AlertCircle, X, Loader2, Menu, ExternalLink, Mail } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { getUserRoleLabel } from '../lib/roles'
 import ThemePicker from './ThemePicker'
@@ -11,12 +11,14 @@ import api from '../lib/api'
 import { toast } from '../lib/toast'
 
 export default function Header({ onToggleSidebar }) {
-  const { logout, user } = useContext(AuthContext)
+  const { logout, user, updateSessionUser } = useContext(AuthContext)
   const router = useRouter()
   const roleLabel = user ? getUserRoleLabel(user) : ''
+  const isSuperAdmin = Boolean(user?.is_super_admin === true || user?.role === 'superadmin')
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
 
+  const [newEmail, setNewEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNewPass, setShowNewPass] = useState(false)
@@ -52,36 +54,57 @@ export default function Header({ onToggleSidebar }) {
     e.preventDefault()
     setPassError('')
 
-    if (!newPassword) {
-      setPassError('Please enter a new password.')
+    const trimmedEmail = newEmail.trim().toLowerCase()
+    const emailChanged = isSuperAdmin && trimmedEmail && trimmedEmail !== String(user?.email || '').toLowerCase()
+
+    if (isSuperAdmin && trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setPassError('Please enter a valid email address.')
       return
     }
-    if (newPassword.length < 5) {
+    if (!emailChanged && !newPassword) {
+      setPassError(isSuperAdmin ? 'Please enter a new email or password.' : 'Please enter a new password.')
+      return
+    }
+    if (newPassword && newPassword.length < 5) {
       setPassError('Password must be at least 5 characters long.')
       return
     }
-    if (newPassword !== confirmPassword) {
+    if (newPassword && newPassword !== confirmPassword) {
       setPassError('Passwords do not match! Please check.')
       return
     }
 
     setPassLoading(true)
     try {
-      const res = await api.post('/change-password', {
-        new_password: newPassword,
-        confirm_password: confirmPassword
-      })
+      const endpoint = isSuperAdmin ? '/change-credentials' : '/change-password'
+      const payload = isSuperAdmin
+        ? {
+            ...(emailChanged ? { email: trimmedEmail } : {}),
+            ...(newPassword ? { new_password: newPassword, confirm_password: confirmPassword } : {})
+          }
+        : {
+            new_password: newPassword,
+            confirm_password: confirmPassword
+          }
+
+      const res = await api.post(endpoint, payload, { headers: { 'Content-Type': 'application/json' } })
 
       if (res.data?.status === 200 || res.status === 200) {
-        toast.success(res.data?.message || 'Password updated successfully!')
+        if (emailChanged && updateSessionUser) {
+          updateSessionUser({ email: res.data?.data?.email || trimmedEmail })
+        }
+        toast.success(
+          res.data?.message || (emailChanged ? 'Account email & password updated!' : 'Password updated successfully!')
+        )
         setIsPasswordModalOpen(false)
+        setNewEmail('')
         setNewPassword('')
         setConfirmPassword('')
       } else {
-        setPassError(res.data?.message || 'Failed to update password.')
+        setPassError(res.data?.message || 'Failed to update account details.')
       }
     } catch (err) {
-      setPassError(err.response?.data?.message || err.message || 'Error updating password.')
+      setPassError(err.response?.data?.message || err.message || 'Error updating account details.')
     } finally {
       setPassLoading(false)
     }
@@ -151,6 +174,7 @@ export default function Header({ onToggleSidebar }) {
                   onClick={() => {
                     setIsDropdownOpen(false)
                     setPassError('')
+                    setNewEmail(user?.email || '')
                     setNewPassword('')
                     setConfirmPassword('')
                     setIsPasswordModalOpen(true)
@@ -158,7 +182,7 @@ export default function Header({ onToggleSidebar }) {
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-text hover:bg-surface-secondary hover:text-primary transition-colors cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4 text-primary" />
-                  <span>Change Password</span>
+                  <span>{isSuperAdmin ? 'Change Email / Password' : 'Change Password'}</span>
                 </button>
 
                 <div className="h-px bg-border/60 my-1"></div>
@@ -186,8 +210,12 @@ export default function Header({ onToggleSidebar }) {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-text">Change Password</h3>
-                  <p className="text-xs text-text-secondary">Update your admin account password</p>
+                  <h3 className="text-base font-bold text-text">
+                    {isSuperAdmin ? 'Change Email & Password' : 'Change Password'}
+                  </h3>
+                  <p className="text-xs text-text-secondary">
+                    {isSuperAdmin ? 'Update your Super Admin email ID and password' : 'Update your admin account password'}
+                  </p>
                 </div>
               </div>
               <button
@@ -199,18 +227,36 @@ export default function Header({ onToggleSidebar }) {
               </button>
             </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-4">
+            <form onSubmit={handleChangePassword} noValidate className="space-y-4">
+              {isSuperAdmin && (
+                <div>
+                  <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
+                    Login Email ID
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-text-secondary absolute left-3.5 top-3" />
+                    <input
+                      type="email"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      placeholder="admin@gmail.com"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-input-bg text-text placeholder-text-secondary/40 border border-border focus:border-primary rounded-xl text-sm outline-none transition-all"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                  New Password
+                  New Password {isSuperAdmin ? '(Optional)' : ''}
                 </label>
                 <div className="relative">
                   <input
                     type={showNewPass ? 'text' : 'password'}
-                    required
+                    required={!isSuperAdmin}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter new password (min 5 chars)"
+                    placeholder={isSuperAdmin ? 'Leave blank to keep current password' : 'Enter new password (min 5 chars)'}
                     className="w-full pl-3.5 pr-10 py-2.5 bg-input-bg text-text placeholder-text-secondary/40 border border-border focus:border-primary rounded-xl text-sm outline-none transition-all"
                   />
                   <button
@@ -230,7 +276,7 @@ export default function Header({ onToggleSidebar }) {
                 <div className="relative">
                   <input
                     type={showConfirmPass ? 'text' : 'password'}
-                    required
+                    required={!isSuperAdmin && Boolean(newPassword)}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter new password"
@@ -281,7 +327,7 @@ export default function Header({ onToggleSidebar }) {
                   className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {passLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  <span>{passLoading ? 'Saving...' : 'Save Password'}</span>
+                  <span>{passLoading ? 'Saving...' : isSuperAdmin ? 'Save Changes' : 'Save Password'}</span>
                 </button>
               </div>
             </form>

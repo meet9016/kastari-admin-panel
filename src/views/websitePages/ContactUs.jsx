@@ -7,9 +7,6 @@ import { memberApi } from '../../lib/api'
 import { PUBLIC_ENDPOINTS } from '../../utils/endpoints'
 import { useWebData } from '../../components/webComponents/WebLayout'
 
-const DEFAULT_MAP_EMBED_URL =
-  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d518.5763858311573!2d72.83373303506795!3d21.185873267820206!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be04e5876e4a705%3A0xef097e0a87780ef5!2sShri%20Surat%20Kshatriya%20Samaj%20Trust!5e0!3m2!1sen!2sin!4v1796364825494!5m2!1sen!2sin'
-
 export default function ContactUs() {
   const { siteConfig = {} } = useWebData() || {}
   const [contact, setContact] = useState(null)
@@ -52,22 +49,20 @@ export default function ContactUs() {
     )
   }
 
-  const heroSubtitle = contact?.hero_subtitle ?? 'What Do We'
-  const heroTitle = contact?.hero_title ?? 'Contact Us'
+  const heroSubtitle = contact?.hero_subtitle || ''
+  const heroTitle = contact?.hero_title || 'Contact Us'
   const breadcrumbLabel = contact?.hero_breadcrumb_label || heroTitle
-  const sectionSubtitle = contact?.section_subtitle ?? 'Write a Message'
-  const sectionTitle = contact?.section_title ?? 'Get In Touch'
-  const description =
-    contact?.description ??
-    "Have a question, suggestion, or just want to say hi? We're here and happy to hear from you!"
-  const address = contact?.address || siteConfig.address || 'Singapuri Wadi, Salabatpura, Surat - 395003.'
-  const email = contact?.email || siteConfig.email || 'info@kshatriyasamaaj.org'
-  const phone = contact?.phone || siteConfig.phone || '+91 261 2325686'
+  const sectionSubtitle = contact?.section_subtitle || ''
+  const sectionTitle = contact?.section_title || ''
+  const description = contact?.description || ''
+  const address = contact?.address || siteConfig.address || ''
+  const email = contact?.email || siteConfig.email || ''
+  const phone = contact?.phone || siteConfig.phone || ''
   const instagramUrl = contact?.instagram_url || siteConfig.instagram || ''
   const instagramLabel = contact?.instagram_label || (instagramUrl ? instagramUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : '')
-  const timing = contact?.timing || ''
+  const timing = contact?.timing || siteConfig.timing || ''
   const showMap = contact?.show_map !== undefined ? Boolean(contact.show_map) : true
-  const mapUrl = contact?.map_embed_url || DEFAULT_MAP_EMBED_URL
+  const mapUrl = contact?.map_embed_url || ''
 
   const infoCards = [
     address && { icon: MapPin, title: 'Address', value: address, href: null },
@@ -113,6 +108,11 @@ export default function ContactUs() {
       {/* Main Contact Section */}
       <section className="bg-white py-16 lg:py-24">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+          {!loading && !sectionTitle && !description && infoCards.length === 0 && !(showMap && mapUrl) ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-[#f8f9fb] p-12 text-center text-[#414b5a] text-[16px]">
+              No contact details have been added yet.
+            </div>
+          ) : (
           <div
             className={
               showMap && mapUrl
@@ -127,9 +127,11 @@ export default function ContactUs() {
                   {sectionSubtitle}
                 </div>
               )}
-              <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.18] text-[#363F4B] mb-4 font-normal">
-                {sectionTitle}
-              </h2>
+              {sectionTitle && (
+                <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.18] text-[#363F4B] mb-4 font-normal">
+                  {sectionTitle}
+                </h2>
+              )}
               {description && (
                 <p className="text-[16px] leading-[30px] text-[#414b5a] max-w-lg mb-10 whitespace-pre-line">
                   {description}
@@ -188,6 +190,7 @@ export default function ContactUs() {
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
     </div>

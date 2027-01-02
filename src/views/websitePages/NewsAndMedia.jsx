@@ -6,7 +6,6 @@ import { ChevronRight, Calendar, MapPin, X } from 'lucide-react'
 import { useWebData } from '../../components/webComponents/WebLayout'
 import { formatNewsDate } from '../../components/webComponents/NewsEventsSection'
 import { assetUrl } from '../../lib/api'
-import { blog1 } from '../../assets/kshatriya'
 
 export default function NewsAndMedia() {
   const { siteConfig = {}, newsEvents = [], loading = false } = useWebData() || {}
@@ -24,9 +23,11 @@ export default function NewsAndMedia() {
       {/* Page Hero / Breadcrumb Banner matching reference news-and-media */}
       <section className="bg-white pt-16 pb-10 sm:pt-20 sm:pb-12 border-b border-slate-100">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 text-center">
-          <div className="ks-subtitle text-[13px] sm:text-[14px] mb-2" style={{ color: accentColor }}>
-            {siteConfig.news_page_subtitle || 'Activities'}
-          </div>
+          {siteConfig.news_page_subtitle && (
+            <div className="ks-subtitle text-[13px] sm:text-[14px] mb-2" style={{ color: accentColor }}>
+              {siteConfig.news_page_subtitle}
+            </div>
+          )}
           <h1 className="text-4xl sm:text-5xl lg:text-[56px] leading-[1.15] text-[#363F4B] font-normal">
             News &amp; Media
           </h1>
@@ -64,7 +65,7 @@ export default function NewsAndMedia() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 lg:gap-12">
               {filteredItems.map((item, idx) => {
-                const imgSrc = item.image ? assetUrl(item.image) : blog1
+                const imgSrc = item.image ? assetUrl(item.image) : ''
                 return (
                   <article
                     key={item.id || idx}
@@ -78,11 +79,15 @@ export default function NewsAndMedia() {
                     }}
                   >
                     <div className="rounded-[10px] overflow-hidden bg-white aspect-[4/3] flex items-center justify-center shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-slate-100/80 transition-shadow duration-300 group-hover:shadow-md">
-                      <img
-                        src={imgSrc}
-                        alt={item.title}
-                        className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
-                      />
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={item.title}
+                          className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-110"
+                        />
+                      ) : (
+                        <Calendar className="w-10 h-10 text-slate-300" />
+                      )}
                     </div>
                     <div className="pt-4 px-2">
                       {item.date && (

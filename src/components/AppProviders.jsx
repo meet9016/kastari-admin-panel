@@ -6,6 +6,7 @@ import { ThemeProvider } from '../context/ThemeContext'
 import { activeTheme, applyTheme } from '../theme/theme'
 import ReactToaster from './ReactToaster'
 import ConfirmDialog from './ConfirmDialog'
+import GlobalLoaderOverlay from './common/GlobalLoaderOverlay'
 
 export default function AppProviders({ children }) {
   useEffect(() => {
@@ -17,6 +18,7 @@ export default function AppProviders({ children }) {
       <AuthProvider>
         <ReactToaster />
         <ConfirmDialog />
+        <GlobalLoaderOverlay />
         {children}
       </AuthProvider>
     </ThemeProvider>

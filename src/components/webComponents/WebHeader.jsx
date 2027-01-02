@@ -13,50 +13,6 @@ import { AuthContext } from '../../context/AuthContext'
 import { isAdminUser } from '../ProtectedRoute'
 import { toast } from '../../lib/toast'
 
-const DEFAULT_NAVBAR = [
-  { id: 'default-home', label: 'Home', link: '/', sub_items: [] },
-  {
-    id: 'default-about',
-    label: 'About',
-    link: '#',
-    sub_items: [{ label: 'About Kshatriya Samaj', link: '/about-us' }]
-  },
-  {
-    id: 'default-management',
-    label: 'Management',
-    link: '#',
-    sub_items: [
-      { label: 'Shradhanjali', link: '#' },
-      { label: 'Trustee & EX-President', link: '/trustee-and-ex-president' },
-      { label: 'Managing Committee', link: '/managing-committee' },
-      { label: 'Election Managing Committee', link: '#' }
-    ]
-  },
-  {
-    id: 'default-activities',
-    label: 'Activities',
-    link: '#activities',
-    sub_items: [
-      { label: 'Samuh Lagan', link: '/samuh-lagan' },
-      { label: 'Digital Facility X-Ray Machine', link: '/digital-x-ray-machine' },
-      { label: 'Free Eye Camp', link: '/free-eye-checkup' },
-      { label: 'Election of Managing Committee', link: '#activities' },
-      { label: 'Vidhyarthi Utkarsh Yojna', link: '/vidhyarthi-utkarsh-yojna' },
-      { label: 'Garden', link: '#activities' }
-    ]
-  },
-  { id: 'default-medical', label: 'Medical Facilities', link: '#', sub_items: [] },
-  {
-    id: 'default-media',
-    label: 'Media',
-    link: '/news-and-media',
-    sub_items: [
-      { label: 'News/Events', link: '/news-and-media' }
-    ]
-  },
-  { id: 'default-contact', label: 'Contact', link: '/contact-us', sub_items: [] }
-]
-
 const renderNavLink = (item, className, onClick, children) => {
   const href = item.link || '#'
   const isExternal = /^https?:\/\//i.test(href)
@@ -139,7 +95,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
     }
   }, [])
 
-  const menuItems = Array.isArray(navbar) && navbar.length > 0 ? navbar : DEFAULT_NAVBAR
+  const menuItems = Array.isArray(navbar) ? navbar : []
   const accentColor =
     siteConfig.primaryColor && siteConfig.primaryColor !== '#1565C0'
       ? siteConfig.primaryColor
@@ -149,48 +105,55 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
       ? siteConfig.buttonColor
       : accentColor
   const ctaLink = siteConfig.cta_link && siteConfig.cta_link !== '#' ? siteConfig.cta_link : '/book-wadi'
+  const ctaLabel = siteConfig.cta_label || ''
   const isExternalCta = /^https?:\/\//i.test(ctaLink)
 
-  const address = siteConfig.address || 'Singapuri Wadi, Salabatpura, Surat - 395003.'
-  const timing = siteConfig.timing || 'Monday - Saturday 08.00 - 18.00'
+  const address = siteConfig.address || ''
+  const timing = siteConfig.timing || ''
   const logoSrc = siteConfig.webLogo
     ? assetUrl(siteConfig.webLogo)
     : logoImg
 
   const socialLinks = [
-    { icon: Instagram, href: siteConfig.instagram || '#', label: 'Instagram' },
-    { icon: Facebook, href: siteConfig.facebook || '#', label: 'Facebook' },
-    { icon: Youtube, href: siteConfig.youtube || '#', label: 'YouTube' },
+    ...(siteConfig.instagram ? [{ icon: Instagram, href: siteConfig.instagram, label: 'Instagram' }] : []),
+    ...(siteConfig.facebook ? [{ icon: Facebook, href: siteConfig.facebook, label: 'Facebook' }] : []),
+    ...(siteConfig.youtube ? [{ icon: Youtube, href: siteConfig.youtube, label: 'YouTube' }] : []),
     ...(siteConfig.twitter ? [{ icon: Twitter, href: siteConfig.twitter, label: 'Twitter' }] : []),
     ...(siteConfig.whatsapp ? [{ icon: MessageCircle, href: siteConfig.whatsapp, label: 'WhatsApp' }] : [])
   ]
+  const hasTopBar = Boolean(address || timing || socialLinks.length > 0)
 
   return (
     <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-md' : 'bg-white shadow-xs'}`}>
       {/* Topbar matching #303030 with #eaa68b icons */}
+      {hasTopBar && (
       <div className="hidden md:block bg-[#303030] text-white/80 text-[14px] border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between py-2">
           <div className="flex items-center gap-8 flex-wrap">
-            <a href="#footer-contact" className="flex items-center gap-2 hover:text-white transition-colors">
-              <MapPin className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-              <span>{address}</span>
-            </a>
-            <span className="flex items-center gap-2">
-              <Clock className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-              <span>{timing}</span>
-            </span>
+            {address && (
+              <a href="#footer-contact" className="flex items-center gap-2 hover:text-white transition-colors">
+                <MapPin className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                <span>{address}</span>
+              </a>
+            )}
+            {timing && (
+              <span className="flex items-center gap-2">
+                <Clock className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                <span>{timing}</span>
+              </span>
+            )}
           </div>
 
+          {socialLinks.length > 0 && (
           <div className="flex items-center gap-4">
             {socialLinks.map((social) => {
               const Icon = social.icon
-              const isReal = social.href && social.href !== '#'
               return (
                 <a
                   key={social.label}
                   href={social.href}
-                  target={isReal ? '_blank' : undefined}
-                  rel={isReal ? 'noopener noreferrer' : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={social.label}
                   className="text-white/85 hover:text-white transition-colors"
                 >
@@ -199,8 +162,10 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
               )
             })}
           </div>
+          )}
         </div>
       </div>
+      )}
 
       {/* Main Navigation */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
@@ -250,7 +215,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {isExternalCta ? (
+            {ctaLabel && (isExternalCta ? (
               <a
                 href={ctaLink}
                 target="_blank"
@@ -258,7 +223,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                 className="hidden sm:inline-flex items-center justify-center rounded-[30px] px-6 py-2.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:!bg-[#363F4B]"
                 style={{ backgroundColor: buttonColor }}
               >
-                {siteConfig.cta_label || 'Book a Wadi'}
+                {ctaLabel}
               </a>
             ) : (
               <Link
@@ -266,9 +231,9 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                 className="hidden sm:inline-flex items-center justify-center rounded-[30px] px-6 py-2.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:!bg-[#363F4B]"
                 style={{ backgroundColor: buttonColor }}
               >
-                {siteConfig.cta_label || 'Book a Wadi'}
+                {ctaLabel}
               </Link>
-            )}
+            ))}
 
             {!isAuthenticated ? (
               <Link
@@ -399,7 +364,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
               )
             })}
             <div className="pt-3 space-y-2.5">
-              {isExternalCta ? (
+              {ctaLabel && (isExternalCta ? (
                 <a
                   href={ctaLink}
                   target="_blank"
@@ -408,7 +373,7 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                   className="block w-full text-center rounded-[30px] px-6 py-2.5 text-[15px] font-semibold text-white"
                   style={{ backgroundColor: buttonColor }}
                 >
-                  {siteConfig.cta_label || 'Book a Wadi'}
+                  {ctaLabel}
                 </a>
               ) : (
                 <Link
@@ -417,9 +382,9 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                   className="block w-full text-center rounded-[30px] px-6 py-2.5 text-[15px] font-semibold text-white"
                   style={{ backgroundColor: buttonColor }}
                 >
-                  {siteConfig.cta_label || 'Book a Wadi'}
+                  {ctaLabel}
                 </Link>
-              )}
+              ))}
 
               {!isAuthenticated ? (
                 <Link

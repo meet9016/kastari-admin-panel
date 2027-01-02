@@ -57,27 +57,46 @@ export default function DonorsRequestsManager() {
   // Donors state
   const [donors, setDonors] = useState([])
   const [donorSummary, setDonorSummary] = useState({ total_donations: 0, total_amount: 0, verified_count: 0, pending_count: 0 })
+  const [currentPage, setCurrentPage] = useState(1)
+  const [limit, setLimit] = useState(15)
+  const [pagination, setPagination] = useState({ total: 0, currentPage: 1, totalPages: 1, limit: 15 })
   const [donorLoading, setDonorLoading] = useState(false)
   const [donorModal, setDonorModal] = useState(false)
   const [donorId, setDonorId] = useState('')
   const [existingImage, setExistingImage] = useState('')
   const [donorForm, setDonorForm] = useState(emptyDonor)
 
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [debouncedSearch])
+
   const fetchDonors = useCallback(async () => {
     try {
       setDonorLoading(true)
       const res = await api.get(DONOR_ENDPOINTS.GET_LIST, {
-        params: { search: debouncedSearch || undefined, limit: 100 }
+        params: { search: debouncedSearch || undefined, page: currentPage, limit }
       })
       const payload = res.data?.data || {}
-      setDonors(Array.isArray(payload.items) ? payload.items : [])
+      const items = Array.isArray(payload.items) ? payload.items : []
+      setDonors(items)
       if (payload.summary) setDonorSummary(payload.summary)
+      const pg = res.data?.pagination || payload.pagination
+      if (pg) {
+        setPagination({
+          total: Number(pg.total ?? items.length),
+          currentPage: Number(pg.currentPage ?? pg.page ?? currentPage),
+          totalPages: Number(pg.totalPages ?? 1),
+          limit: Number(pg.limit ?? limit)
+        })
+      } else {
+        setPagination({ total: items.length, currentPage, totalPages: 1, limit })
+      }
     } catch (_) {
       setDonors([])
     } finally {
       setDonorLoading(false)
     }
-  }, [debouncedSearch])
+  }, [debouncedSearch, currentPage, limit])
 
   useEffect(() => {
     fetchDonors()
@@ -125,21 +144,29 @@ export default function DonorsRequestsManager() {
 
   return (
     <div className="space-y-5 animate-slide-up text-text max-w-[1500px] mx-auto pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-text tracking-tight">Donors</h2>
           <p className="text-sm text-text-secondary mt-0.5">
             Track community donations &amp; receipts.
           </p>
         </div>
-        {canAdd && (
-          <Button
-            onClick={() => { setDonorId(''); setExistingImage(''); setDonorForm(emptyDonor); setDonorModal(true) }}
-            icon={<Plus className="w-4 h-4" />}
-          >
-            Record Donation
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchInput
+            wrapperClassName="relative w-full sm:w-72"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search receipt, donor, purpose..."
+          />
+          {canAdd && (
+            <Button
+              onClick={() => { setDonorId(''); setExistingImage(''); setDonorForm(emptyDonor); setDonorModal(true) }}
+              icon={<Plus className="w-4 h-4" />}
+            >
+              Record Donation
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -164,8 +191,6 @@ export default function DonorsRequestsManager() {
             <p className="text-2xl font-bold text-text mt-1">{donorSummary.pending_count}</p>
           </div>
         </div>
-
-        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search receipt, donor, purpose, reference..." />
 
         <Table
           className="!min-h-0 sm:!min-h-0 lg:!h-auto"
@@ -259,6 +284,20 @@ export default function DonorsRequestsManager() {
             description: 'Start recording donor contributions and generate receipt numbers.',
             actionLabel: canAdd ? 'Record Donation' : undefined,
             onAction: canAdd ? () => { setDonorId(''); setExistingImage(''); setDonorForm(emptyDonor); setDonorModal(true) } : undefined
+          }}
+          pagination={{
+            currentPage: pagination.currentPage,
+            totalPages: pagination.totalPages,
+            total: pagination.total,
+            limit: pagination.limit,
+            loading: donorLoading,
+            onPageChange: (next) => {
+              setCurrentPage((prev) => (typeof next === 'function' ? next(prev) : next))
+            },
+            onLimitChange: (newLimit) => {
+              setLimit(newLimit)
+              setCurrentPage(1)
+            }
           }}
         />
       </div>

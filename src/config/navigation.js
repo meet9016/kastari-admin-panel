@@ -8,6 +8,7 @@ import {
   Briefcase,
   Heart,
   Bell,
+  BarChart2,
   BarChart3,
   ShieldCheck,
   Image as ImageIcon,
@@ -31,6 +32,7 @@ export const coreNavigation = [
   { to: '/admin/management', label: 'Management', icon: Users, title: 'Management Committee & Trustees', permission: 'management.list' },
   { to: '/admin/activities', label: 'Activities', icon: Sparkles, title: 'Activities', permission: 'activities.list' },
   { to: '/admin/news-events', label: 'News & Events', icon: Newspaper, title: 'Latest News & Events', permission: 'news-events.list' },
+  { to: '/admin/polls', label: 'Polls', icon: BarChart2, title: 'Community Polls', permission: 'polls.list' },
   { to: '/admin/bookings', label: 'Wadi Bookings', icon: CalendarCheck, title: 'Wadi Booking Requests', permission: 'bookings.list' },
   {
     key: 'master',

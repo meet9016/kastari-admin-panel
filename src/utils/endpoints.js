@@ -54,6 +54,14 @@ export const NEWS_EVENT_ENDPOINTS = {
   DELETE: (id) => `/news-events/${id}`
 }
 
+export const POLL_ENDPOINTS = {
+  GET_LIST: '/polls',
+  CREATE: '/polls',
+  UPDATE: (id) => `/polls/${id}`,
+  STATUS: (id) => `/polls/${id}/status`,
+  DELETE: (id) => `/polls/${id}`
+}
+
 export const THEME_ENDPOINTS = {
   GET_THEME: '/get_app_theme',
   UPDATE_THEME: '/update_app_theme'
@@ -175,6 +183,8 @@ export const MEMBER_PORTAL_ENDPOINTS = {
   OVERVIEW: '/member-portal/overview',
   PROFILE: '/member-portal/profile',
   DIRECTORY: '/member-portal/directory',
+  DIRECTORY_ADD_MEMBER: '/member-portal/directory/members',
+  DIRECTORY_MEMBER_BY_ID: (id) => `/member-portal/directory/members/${id}`,
   FAMILY: '/member-portal/family',
   FAMILY_REQUESTS: '/member-portal/family/requests',
   FAMILY_REQUEST_RESPOND: (id) => `/member-portal/family/requests/${id}`,
@@ -211,6 +221,7 @@ export default {
   ACTIVITY: ACTIVITY_ENDPOINTS,
   ACTIVITY_PAGE: ACTIVITY_PAGE_ENDPOINTS,
   NEWS_EVENT: NEWS_EVENT_ENDPOINTS,
+  POLLS: POLL_ENDPOINTS,
   THEME: THEME_ENDPOINTS,
   BOOKING: BOOKING_ENDPOINTS,
   PUBLIC: PUBLIC_ENDPOINTS,

@@ -3,15 +3,6 @@
 import React, { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { assetUrl } from '../../lib/api'
-import { slider1, slider2, slider3, slider4, slider5 } from '../../assets/kshatriya'
-
-const DEFAULT_BANNERS = [
-  { id: 'def-1', image: slider1, title: 'Kshatriya Samaj Singapuri Wadi', isLocalAsset: true },
-  { id: 'def-2', image: slider2, title: 'Kshatriya Samaj Garden Area', isLocalAsset: true },
-  { id: 'def-3', image: slider3, title: 'Community Eye Screening Camp', isLocalAsset: true },
-  { id: 'def-4', image: slider4, title: 'Award Ceremony Certificate Presentation', isLocalAsset: true },
-  { id: 'def-5', image: slider5, title: 'Health Care Center Facade', isLocalAsset: true }
-]
 
 export default function Carousel({
   banners = [],
@@ -21,8 +12,7 @@ export default function Carousel({
   const [currentIndex, setCurrentIndex] = useState(0)
   const [touchStart, setTouchStart] = useState(0)
 
-  const dbSlides = Array.isArray(banners) ? banners.filter((b) => b && b.image) : []
-  const slides = dbSlides.length > 0 ? dbSlides : DEFAULT_BANNERS
+  const slides = Array.isArray(banners) ? banners.filter((b) => b && b.image) : []
 
   useEffect(() => {
     setCurrentIndex(0)
@@ -35,6 +25,8 @@ export default function Carousel({
     }, autoplayInterval)
     return () => clearInterval(timer)
   }, [autoplay, autoplayInterval, slides.length])
+
+  if (slides.length === 0) return null
 
   const nextSlide = () => setCurrentIndex((prev) => (prev + 1) % slides.length)
   const prevSlide = () => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length)
@@ -51,7 +43,7 @@ export default function Carousel({
       <div className="relative w-full aspect-[16/7] sm:aspect-[1920/760] max-h-[720px]">
         {slides.map((banner, index) => {
           const isActive = index === currentIndex
-          const imgSrc = banner.isLocalAsset ? banner.image : assetUrl(banner.image)
+          const imgSrc = assetUrl(banner.image)
 
           const slideInner = (
             <div className="relative w-full h-full">

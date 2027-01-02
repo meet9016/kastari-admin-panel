@@ -220,6 +220,17 @@ export function AuthProvider({ children }) {
     return json
   }, [])
 
+  const updateSessionUser = useCallback((partial = {}) => {
+    setUser((prev) => {
+      if (!prev) return prev
+      const next = { ...prev, ...partial }
+      try {
+        localStorage.setItem('auth_user', JSON.stringify(next))
+      } catch (_) {}
+      return next
+    })
+  }, [])
+
   const logout = useCallback(() => {
     setUser(null)
     setToken(null)
@@ -237,6 +248,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         forgotPassword,
+        updateSessionUser,
         logout,
         webTheme,
         refreshTheme
