@@ -1,23 +1,41 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect } from 'react'
 import { faviconImg } from '../../assets/kshatriya'
+import { startGlobalLoader, stopGlobalLoader } from '../../lib/globalLoader'
 
 export default function Loader({
   fullScreen = false,
   text = 'Loading...',
   size = 'md',
-  brand = true
+  brand = true,
+  isOverlayRoot = false
 }) {
+  // Delegate ALL non-root loaders to the single centered GlobalLoaderOverlay.
+  // Guarantees strictly ONE centered loader across the entire Admin Panel & User Panel,
+  // with zero duplicate loaders and zero transition jump/flicker ("jatko").
+  useEffect(() => {
+    if (isOverlayRoot) return undefined
+    startGlobalLoader(text || 'Loading...', Boolean(fullScreen))
+    return () => {
+      stopGlobalLoader()
+    }
+  }, [isOverlayRoot, text, fullScreen])
+
+  if (!isOverlayRoot) {
+    if (fullScreen) return null
+    return <div className={size === 'sm' ? 'min-h-[160px] w-full' : 'min-h-[240px] w-full'} aria-hidden="true" />
+  }
+
   const isSmall = size === 'sm'
   const ringBox = isSmall ? 'w-28 h-28' : 'w-44 h-44'
   const sealBox = isSmall ? 'w-[72px] h-[72px] p-1' : 'w-28 h-28 p-1.5'
 
-  const loaderContent = (
+  return (
     <div
       role="status"
       aria-live="polite"
-      className="relative flex flex-col items-center justify-center gap-5 select-none animate-scale-in"
+      className="relative flex flex-col items-center justify-center gap-5 select-none"
     >
       {/* Animated Kshatriya Emblem Floating Directly (No Box) */}
       <div className={`relative flex items-center justify-center ${ringBox} shrink-0`}>
@@ -104,6 +122,9 @@ export default function Loader({
           <img
             src={faviconImg}
             alt="Shri Surat Kshatriya Samaj Trust"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
             className="w-full h-full object-contain rounded-full select-none"
             draggable={false}
           />
@@ -128,20 +149,6 @@ export default function Loader({
           <div className="absolute inset-y-0 left-0 w-16 rounded-full bg-gradient-to-r from-[#000080] via-[#eaa68b] to-[#000080] ks-shimmer-bar" />
         </div>
       </div>
-    </div>
-  )
-
-  if (fullScreen) {
-    return (
-      <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-white/30 dark:bg-black/35 backdrop-blur-[6px] animate-fade-in">
-        {loaderContent}
-      </div>
-    )
-  }
-
-  return (
-    <div className={`flex items-center justify-center w-full h-full ${isSmall ? 'min-h-[190px]' : 'min-h-[280px]'} animate-fade-in p-4`}>
-      {loaderContent}
     </div>
   )
 }

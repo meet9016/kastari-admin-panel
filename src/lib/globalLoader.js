@@ -2,6 +2,7 @@ const listeners = new Set()
 let activeCount = 0
 let currentText = 'Loading...'
 let showTimer = null
+let hideTimer = null
 let isVisible = false
 
 const emit = () => {
@@ -17,7 +18,13 @@ export const getLoaderLabel = (method = 'get') => {
 
 export const startGlobalLoader = (text = 'Loading...', immediate = false) => {
   activeCount += 1
-  currentText = text
+  if (text) currentText = text
+
+  // Cancel any pending hide so back-to-back requests don't flicker ("jatko")
+  if (hideTimer) {
+    clearTimeout(hideTimer)
+    hideTimer = null
+  }
 
   if (isVisible) {
     emit()
@@ -41,7 +48,7 @@ export const startGlobalLoader = (text = 'Loading...', immediate = false) => {
         isVisible = true
         emit()
       }
-    }, 120)
+    }, 100)
   }
 }
 
@@ -52,9 +59,15 @@ export const stopGlobalLoader = () => {
       clearTimeout(showTimer)
       showTimer = null
     }
-    if (isVisible) {
-      isVisible = false
-      emit()
+    if (isVisible && !hideTimer) {
+      // Short grace period prevents abrupt flash between chained requests
+      hideTimer = setTimeout(() => {
+        hideTimer = null
+        if (activeCount === 0 && isVisible) {
+          isVisible = false
+          emit()
+        }
+      }, 90)
     }
   }
 }
@@ -64,3 +77,7 @@ export const subscribeGlobalLoader = (listener) => {
   listener({ visible: isVisible, text: currentText })
   return () => listeners.delete(listener)
 }
+
+export const isGlobalLoaderVisible = () => isVisible
+
+export const isGlobalLoaderActive = () => activeCount > 0 || isVisible

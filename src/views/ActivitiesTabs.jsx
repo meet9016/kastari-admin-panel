@@ -33,7 +33,7 @@ export default function ActivitiesTabs() {
           }`}
         >
           <ImageIcon className="w-4 h-4" />
-          <span>Activity Gallery Pages (4)</span>
+          <span>Activity Gallery Pages (5)</span>
         </button>
       </div>
 

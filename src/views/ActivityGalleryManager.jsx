@@ -24,7 +24,8 @@ const KNOWN_PUBLIC_ROUTES = new Set([
   'samuh-lagan',
   'digital-x-ray-machine',
   'free-eye-checkup',
-  'vidhyarthi-utkarsh-yojna'
+  'vidhyarthi-utkarsh-yojna',
+  'garden'
 ])
 
 const getPublicUrlForSlug = (slug) =>
