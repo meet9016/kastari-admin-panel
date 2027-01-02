@@ -269,23 +269,27 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                       ) : null}
                     </div>
 
-                    <Link
-                      href="/dashboard"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-[#000046]" />
-                      <span>Member Portal</span>
-                    </Link>
+                    {!isAdmin && (
+                      <>
+                        <Link
+                          href="/dashboard"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
+                        >
+                          <LayoutDashboard className="w-4 h-4 text-[#000046]" />
+                          <span>Member Portal</span>
+                        </Link>
 
-                    <Link
-                      href="/book-wadi?tab=my-bookings"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
-                    >
-                      <CalendarCheck className="w-4 h-4 text-[#000046]" />
-                      <span>My Bookings</span>
-                    </Link>
+                        <Link
+                          href="/book-wadi?tab=my-bookings"
+                          onClick={() => setIsUserMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-[#363F4B] hover:bg-slate-50 hover:text-[#000046] transition-colors"
+                        >
+                          <CalendarCheck className="w-4 h-4 text-[#000046]" />
+                          <span>My Bookings</span>
+                        </Link>
+                      </>
+                    )}
 
                     {isAdmin && (
                       <Link
@@ -407,13 +411,15 @@ export default function WebHeader({ siteConfig = {}, navbar = [] }) {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <Link
-                      href="/book-wadi?tab=my-bookings"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex-1 text-center rounded-lg border border-slate-200 bg-white text-[#363F4B] py-2 text-xs font-semibold"
-                    >
-                      My Bookings
-                    </Link>
+                    {!isAdmin && (
+                      <Link
+                        href="/book-wadi?tab=my-bookings"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex-1 text-center rounded-lg border border-slate-200 bg-white text-[#363F4B] py-2 text-xs font-semibold"
+                      >
+                        My Bookings
+                      </Link>
+                    )}
                     {isAdmin && (
                       <Link
                         href="/admin/dashboard"

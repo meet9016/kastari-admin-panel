@@ -23,6 +23,7 @@ import { memberApi } from '../../lib/api'
 import { BOOKING_ENDPOINTS } from '../../utils/endpoints'
 import { toast } from '../../lib/toast'
 import { confirm } from '../../lib/confirm'
+import Loader from '../../components/common/Loader'
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
@@ -654,10 +655,7 @@ export default function WadiBooking() {
 
               {/* Calendar Grid */}
               {loadingAvailability ? (
-                <div className="py-16 flex items-center justify-center gap-2 text-sm text-slate-500">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#000046]" />
-                  <span>Loading calendar availability...</span>
-                </div>
+                <Loader size="sm" text="Loading calendar availability..." />
               ) : (
                 <div className="grid grid-cols-7 gap-2 sm:gap-3">
                   {calendarCells.map((cell, cellIdx) => {
@@ -962,10 +960,7 @@ export default function WadiBooking() {
             </div>
 
             {loadingMyBookings ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500">
-                <Loader2 className="w-5 h-5 animate-spin text-[#000046]" />
-                <span>Loading your bookings...</span>
-              </div>
+              <Loader size="sm" text="Loading your bookings..." />
             ) : myBookings.length === 0 ? (
               <div className="py-14 text-center border border-dashed border-slate-200 rounded-xl">
                 <CalendarIcon className="w-10 h-10 text-slate-300 mx-auto mb-2" />

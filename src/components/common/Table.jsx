@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import Loader from './Loader';
 import { ChevronLeft, ChevronRight, ChevronDown, FolderOpen, Trash2, CheckCircle2, XCircle, CopyPlus } from 'lucide-react';
 
 function RowsSelector({ limit, onLimitChange }) {
@@ -252,24 +253,8 @@ export default function Table({
                 skeletonRows.map((n) => <SkeletonRow key={n} columns={finalColumns} />)
               ) : (
                 <tr>
-                  <td colSpan={finalColumns.length} className="py-24 px-4 text-center">
-                    <div className="inline-flex flex-col items-center justify-center gap-4 p-8 rounded-3xl bg-surface/90 border border-border/80 shadow-glass-md backdrop-blur-xl">
-                      <div className="relative flex items-center justify-center w-12 h-12">
-                        <div className="absolute inset-0 bg-primary/20 blur-lg rounded-full animate-pulse-slow"></div>
-                        <div className="absolute inset-0 rounded-full border-2 border-primary/20 border-t-primary border-r-primary animate-spin"></div>
-                        <div className="absolute inset-1.5 rounded-full border-2 border-primary/15 border-b-primary animate-[spin_1.5s_reverse_infinite]"></div>
-                        <div className="w-2.5 h-2.5 rounded-full bg-primary shadow-glow-primary animate-ping opacity-75"></div>
-                        <div className="w-2 h-2 rounded-full bg-primary shadow-glow-primary relative z-10"></div>
-                      </div>
-                      <div className="flex flex-col items-center gap-1.5">
-                        <span className="text-xs font-bold tracking-wider text-text uppercase">Loading Records</span>
-                        <div className="flex gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }}></span>
-                        </div>
-                      </div>
-                    </div>
+                  <td colSpan={finalColumns.length} className="py-10 px-4 text-center">
+                    <Loader size="sm" text="Loading Records..." />
                   </td>
                 </tr>
               )
@@ -339,12 +324,7 @@ export default function Table({
             showSkeleton ? (
               skeletonRows.map((n) => <div key={n} className="h-36 bg-surface rounded-2xl border border-border animate-pulse" />)
             ) : (
-              <div className="py-16 text-center">
-                <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-surface border border-border shadow-sm mb-2">
-                  <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-                </div>
-                <p className="text-text font-semibold text-xs uppercase tracking-wider">Loading...</p>
-              </div>
+              <Loader size="sm" text="Loading Records..." />
             )
           ) : data.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center text-center p-6 bg-surface rounded-2xl border border-border shadow-sm">

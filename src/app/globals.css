@@ -298,3 +298,66 @@ body {
 .ck-editor-theme-wrapper .ck.ck-dropdown__button {
   color: var(--color-text) !important;
 }
+
+/* Common Kshatriya Samaj Emblem Loader Animations */
+@keyframes ks-orbit-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ks-orbit-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes ks-logo-breathe {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(234, 166, 139, 0)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 0 10px rgba(234, 166, 139, 0.5)); }
+}
+
+@keyframes ks-ripple {
+  0% { transform: scale(0.84); opacity: 0.7; }
+  100% { transform: scale(1.36); opacity: 0; }
+}
+
+@keyframes ks-aura {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+
+@keyframes ks-shimmer-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.ks-orbit-cw {
+  animation: ks-orbit-cw 2.8s linear infinite;
+}
+
+.ks-orbit-ccw {
+  animation: ks-orbit-ccw 4.6s linear infinite;
+}
+
+.ks-orbit-dots {
+  animation: ks-orbit-cw 3.6s linear infinite;
+}
+
+.ks-logo-breathe {
+  animation: ks-logo-breathe 2.4s ease-in-out infinite;
+}
+
+.ks-ripple {
+  animation: ks-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ks-ripple-delay {
+  animation: ks-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) 1.05s infinite;
+}
+
+.ks-aura {
+  animation: ks-aura 2.6s ease-in-out infinite;
+}
+
+.ks-shimmer-bar {
+  animation: ks-shimmer-bar 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

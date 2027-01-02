@@ -3,6 +3,7 @@
 import React, { useContext, useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { AuthContext } from '../context/AuthContext'
+import Loader from './common/Loader'
 
 export const isAdminUser = (user) => Boolean(
   user?.role === 'admin' ||
@@ -26,11 +27,7 @@ export default function ProtectedRoute({ children }) {
   }, [user, loading, router, pathname])
 
   if (loading || !user || !isAdminUser(user)) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-text-secondary animate-pulse">Redirecting to Admin Login...</div>
-      </div>
-    )
+    return <Loader fullScreen text={loading ? 'Loading Admin Panel...' : 'Redirecting to Admin Login...'} />
   }
 
   return children

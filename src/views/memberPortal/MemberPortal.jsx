@@ -32,6 +32,7 @@ import { isAdminUser } from '../../components/ProtectedRoute'
 import ThemePicker from '../../components/ThemePicker'
 import api, { assetUrl, formatDate, getCommunityFullName } from '../../lib/api'
 import { logoImg } from '../../assets/kshatriya'
+import Loader from '../../components/common/Loader'
 import { MEMBER_PORTAL_ENDPOINTS } from '../../utils/endpoints'
 import { confirm } from '../../lib/confirm'
 import { toast } from '../../lib/toast'
@@ -146,11 +147,7 @@ export default function MemberPortal() {
   }
 
   if (authLoading || !token || !user) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-background font-sans text-text-secondary">
-        <div className="animate-pulse text-sm font-medium">Loading Member Portal...</div>
-      </div>
-    )
+    return <Loader fullScreen text="Loading Member Portal..." />
   }
 
   const counts = overview?.counts || {}
